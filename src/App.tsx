@@ -6,6 +6,7 @@ import { CapabilityCardsSection } from './components/sections/CapabilityCardsSec
 import { HowItWorksSection } from './components/sections/HowItWorksSection';
 import { WorkspaceSection } from './components/workspace/WorkspaceSection';
 import { UseCasesSection } from './components/sections/UseCasesSection';
+import { WhyFolicSection } from './components/sections/WhyFolicSection';
 import { ArchitectureBlueprint } from './components/sections/ArchitectureBlueprint';
 import { Footer } from './components/layout/Footer';
 
@@ -20,6 +21,7 @@ export default function App() {
         <HowItWorksSection />
         <WorkspaceSection />
         <UseCasesSection />
+        <WhyFolicSection />
         <ArchitectureBlueprint />
       </main>
       <Footer />
