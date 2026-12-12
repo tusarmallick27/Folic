@@ -42,10 +42,14 @@ export interface WorkspaceDocument {
   title: string;
   fileName: string;
   fileSizeLabel: string;
+  fileSizeBytes?: number;
+  storagePath?: string;
   pageCount: number;
   uploadedAt: string;
+  lastOpenedAt?: string;
   pages: ExtractedPdfPage[];
-  pdfBytes: Uint8Array;
+  pdfBytes: Uint8Array | null;
+  pdfLoading?: boolean;
   pdfBase64?: string;
   overview?: string;
   suggestedQuestions: string[];

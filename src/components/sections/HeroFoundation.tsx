@@ -3,6 +3,7 @@ import { motion, useScroll, useTransform } from 'motion/react';
 import { ArrowRight, Compass, FileText, Layers, Leaf } from 'lucide-react';
 import type { SceneFocusMode } from '../three/BotanicalPaperCanvas';
 import { FOLIC_MOTION } from '../../design/tokens';
+import { FolicBrandedLoader } from '../brand/FolicLogo';
 
 const BotanicalPaperCanvas = lazy(() => import('../three/BotanicalPaperCanvas'));
 
@@ -23,45 +24,7 @@ function HeroStageLoadingState() {
       className="flex h-full w-full flex-col items-center justify-center rounded-3xl border border-[#B5C9A5]/15 bg-[#064D3B]/35 p-6 text-center"
       aria-label="Preparing 3D document studio"
     >
-      <svg
-        viewBox="0 0 180 180"
-        className="h-36 w-36 opacity-80"
-        fill="none"
-        aria-hidden="true"
-      >
-        <rect
-          x="36"
-          y="34"
-          width="88"
-          height="112"
-          rx="12"
-          transform="rotate(-8 36 34)"
-          fill="#8CA98A"
-          fillOpacity="0.32"
-        />
-        <rect
-          x="50"
-          y="28"
-          width="88"
-          height="112"
-          rx="12"
-          fill="#FAF6ED"
-          fillOpacity="0.92"
-        />
-        <rect x="66" y="48" width="42" height="5" rx="2.5" fill="#064D3B" />
-        <rect x="66" y="64" width="56" height="4" rx="2" fill="#242722" fillOpacity="0.22" />
-        <rect x="66" y="75" width="48" height="4" rx="2" fill="#242722" fillOpacity="0.18" />
-        <path
-          d="M68 122C68 104 80 92 98 90C96 108 84 120 68 122Z"
-          fill="#8CA98A"
-          fillOpacity="0.35"
-          stroke="#064D3B"
-          strokeWidth="1.4"
-        />
-      </svg>
-      <p className="mt-3 font-mono text-[11px] tracking-[0.16em] text-[#B5C9A5]/85">
-        PREPARING FOLIO STAGE
-      </p>
+      <FolicBrandedLoader variant="light" label="Preparing Folio Stage..." />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef } from 'react';
 import {
   motion,
   useMotionValue,
@@ -9,11 +9,10 @@ import {
 } from 'motion/react';
 import { ArrowRight, Compass } from 'lucide-react';
 import { FOLIC_MOTION } from '../../design/tokens';
-import { AuthSession, NavAuthModal } from '../layout/NavAuthModal';
+import { useAuth } from '../../context/AuthContext';
 
 export function FinalCtaSection() {
-  const [authOpen, setAuthOpen] = useState(false);
-  const [session, setSession] = useState<AuthSession | null>(null);
+  const { user, profile, openAuthModal, navigateToRoute } = useAuth();
   const stageRef = useRef<HTMLElement | null>(null);
   const prefersReducedMotion = useReducedMotion();
 
@@ -63,10 +62,10 @@ export function FinalCtaSection() {
   };
 
   const handleStartExploring = () => {
-    if (session) {
-      scrollToSection(['workspace']);
+    if (user) {
+      navigateToRoute('/dashboard');
     } else {
-      setAuthOpen(true);
+      openAuthModal('signup', '/dashboard');
     }
   };
 
@@ -323,7 +322,7 @@ export function FinalCtaSection() {
                   onClick={handleStartExploring}
                   className="group inline-flex min-h-[50px] items-center gap-2.5 rounded-full bg-[#E8CEAA] px-8 py-3.5 text-sm font-semibold text-[#242722] shadow-[0_14px_34px_-10px_rgba(232,206,170,0.52)] transition-all duration-150 hover:-translate-y-[2px] hover:bg-[#F5F0E6] active:translate-y-0 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8CEAA]"
                 >
-                  <span>{session ? 'Open Workspace' : 'Start Exploring'}</span>
+                  <span>{user ? 'Open Dashboard' : 'Start Exploring'}</span>
                   <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-1" />
                 </button>
 
@@ -337,25 +336,19 @@ export function FinalCtaSection() {
                 </button>
               </motion.div>
 
-              {session && (
+              {user && (
                 <p className="mt-4 text-xs text-[#B5C9A5]">
-                  Signed in as <span className="font-semibold text-[#E8CEAA] capitalize">{session.name}</span> — click above to jump straight into the workspace.
+                  Signed in as{' '}
+                  <span className="font-semibold text-[#E8CEAA]">
+                    {profile?.fullName || user.email}
+                  </span>{' '}
+                  — open your private dashboard to view saved PDFs and study decks.
                 </p>
               )}
             </div>
           </div>
         </div>
       </section>
-
-      <NavAuthModal
-        isOpen={authOpen}
-        initialMode="signup"
-        onClose={() => setAuthOpen(false)}
-        onAuthenticated={(newSession) => {
-          setSession(newSession);
-          setTimeout(() => scrollToSection(['workspace']), 180);
-        }}
-      />
     </>
   );
 }

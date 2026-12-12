@@ -73,3 +73,60 @@ export interface DocumentItem {
   language: SupportedLanguage;
   summary?: DocumentSummary;
 }
+
+export interface UserProfile {
+  id: string;
+  fullName: string;
+  email: string;
+  avatarUrl: string | null;
+  preferredLanguage: SupportedLanguage;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export type StudyArtifactType =
+  | 'summarize'
+  | 'quiz'
+  | 'flashcards'
+  | 'keypoints'
+  | 'explain_simply';
+
+export interface SavedStudyArtifact {
+  id: string;
+  documentId: string;
+  documentTitle: string;
+  artifactType: StudyArtifactType;
+  title: string;
+  payload: unknown;
+  updatedAt: string;
+}
+
+export type DocumentHistoryEventType =
+  | 'uploaded'
+  | 'opened'
+  | 'chatted'
+  | 'summarized'
+  | 'flashcards_created'
+  | 'quiz_created'
+  | 'study_action';
+
+export interface DocumentHistoryEntry {
+  id: string;
+  documentId: string | null;
+  documentTitle: string;
+  eventType: DocumentHistoryEventType;
+  detail: string | null;
+  createdAt: string;
+}
+
+export type DashboardSection =
+  | 'workspace'
+  | 'overview'
+  | 'documents'
+  | 'history'
+  | 'chats'
+  | 'summaries'
+  | 'flashcards'
+  | 'quizzes'
+  | 'settings';
+

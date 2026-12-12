@@ -13,11 +13,21 @@ import {
   Send,
   FileText,
 } from 'lucide-react';
+import type { SupportedLanguage } from '../../types/folic';
 import type {
   QuickActionKind,
   WorkspaceDocument,
 } from '../../utils/pdfProcessor';
 import { WorkspaceEmptyState3D, WorkspaceLoading3D } from './WorkspaceState3D';
+
+const ASSISTANT_LANGUAGES: SupportedLanguage[] = [
+  'English',
+  'Spanish',
+  'French',
+  'German',
+  'Japanese',
+  'Hindi',
+];
 
 interface WorkspaceAssistantPanelProps {
   documentItem: WorkspaceDocument | null;
@@ -28,6 +38,8 @@ interface WorkspaceAssistantPanelProps {
   activeQuickLoading: QuickActionKind | null;
   errorMessage: string | null;
   onDismissError: () => void;
+  selectedLanguage?: SupportedLanguage;
+  onChangeLanguage?: (lang: SupportedLanguage) => void;
 }
 
 const QUICK_ACTIONS: Array<{
@@ -334,6 +346,8 @@ export function WorkspaceAssistantPanel({
   activeQuickLoading,
   errorMessage,
   onDismissError,
+  selectedLanguage,
+  onChangeLanguage,
 }: WorkspaceAssistantPanelProps) {
   const [input, setInput] = useState('');
   const [activeTab, setActiveTab] = useState<'chat' | QuickActionKind>('chat');
@@ -363,21 +377,34 @@ export function WorkspaceAssistantPanel({
       {/* Top Assistant Header */}
       <div className="border-b border-[#242722]/10 bg-[#FAF7F1]/85 px-4 py-3.5">
         <div className="flex items-center justify-between gap-2">
-          <div>
+          <div className="min-w-0">
             <h3 className="font-display text-base font-semibold text-[#242722]">
               AI Document Assistant
             </h3>
-            <p className="text-[11px] text-[#064D3B]">
+            <p className="truncate text-[11px] text-[#064D3B]">
               {documentItem
                 ? `Grounded in ${documentItem.title}`
                 : 'Upload a PDF to start asking questions'}
             </p>
           </div>
-          {documentItem && (
+          {onChangeLanguage ? (
+            <select
+              aria-label="AI response language"
+              value={selectedLanguage ?? documentItem?.language ?? 'English'}
+              onChange={(e) => onChangeLanguage(e.target.value as SupportedLanguage)}
+              className="h-7 shrink-0 rounded-lg border border-[#064D3B]/20 bg-[#F5F0E6] px-2 font-mono text-[11px] text-[#985A40] focus:border-[#064D3B] focus:outline-none cursor-pointer"
+            >
+              {ASSISTANT_LANGUAGES.map((lang) => (
+                <option key={lang} value={lang}>
+                  {lang}
+                </option>
+              ))}
+            </select>
+          ) : documentItem ? (
             <span className="font-mono text-[11px] tabular-nums text-[#985A40]">
               {documentItem.language}
             </span>
-          )}
+          ) : null}
         </div>
 
         {/* Quick Actions Bar */}

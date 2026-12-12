@@ -1,6 +1,8 @@
 import React from 'react';
 import { MotionConfig } from 'motion/react';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { Navbar } from './components/layout/Navbar';
+import { NavAuthModal } from './components/layout/NavAuthModal';
 import { HeroFoundation } from './components/sections/HeroFoundation';
 import { IntelligencePanel } from './components/sections/IntelligencePanel';
 import { CapabilityCardsSection } from './components/sections/CapabilityCardsSection';
@@ -12,24 +14,42 @@ import { ArchitectureBlueprint } from './components/sections/ArchitectureBluepri
 import { FinalCtaSection } from './components/sections/FinalCtaSection';
 import { Footer } from './components/layout/Footer';
 
+function AppShell() {
+  const { currentRoute } = useAuth();
+  const isDashboardView = currentRoute === '/dashboard';
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#F5F0E6] text-[#242722]">
+      <Navbar />
+      <main className="flex-1 flex flex-col">
+        {isDashboardView ? (
+          <WorkspaceSection isDedicatedDashboard />
+        ) : (
+          <>
+            <HeroFoundation />
+            <IntelligencePanel />
+            <CapabilityCardsSection />
+            <HowItWorksSection />
+            <WorkspaceSection />
+            <UseCasesSection />
+            <WhyFolicSection />
+            <ArchitectureBlueprint />
+            <FinalCtaSection />
+          </>
+        )}
+      </main>
+      <Footer />
+      <NavAuthModal />
+    </div>
+  );
+}
+
 export default function App() {
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen flex flex-col bg-[#F5F0E6] text-[#242722]">
-        <Navbar />
-        <main className="flex-1">
-          <HeroFoundation />
-          <IntelligencePanel />
-          <CapabilityCardsSection />
-          <HowItWorksSection />
-          <WorkspaceSection />
-          <UseCasesSection />
-          <WhyFolicSection />
-          <ArchitectureBlueprint />
-          <FinalCtaSection />
-        </main>
-        <Footer />
-      </div>
+      <AuthProvider>
+        <AppShell />
+      </AuthProvider>
     </MotionConfig>
   );
 }

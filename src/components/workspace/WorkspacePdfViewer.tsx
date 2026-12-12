@@ -18,6 +18,8 @@ interface WorkspacePdfViewerProps {
   onChangePage: (page: number) => void;
   onUploadFile: (file: File) => void;
   isUploading: boolean;
+  uploadProgress?: number | null;
+  uploadStage?: string | null;
   uploadError: string | null;
 }
 
@@ -27,6 +29,8 @@ export function WorkspacePdfViewer({
   onChangePage,
   onUploadFile,
   isUploading,
+  uploadProgress,
+  uploadStage,
   uploadError,
 }: WorkspacePdfViewerProps) {
   const [zoom, setZoom] = useState<number>(1.0);
@@ -44,7 +48,7 @@ export function WorkspacePdfViewer({
     let cancelled = false;
     let destroyDoc: (() => Promise<void>) | null = null;
 
-    if (!documentItem) {
+    if (!documentItem || !documentItem.pdfBytes) {
       setPdfProxy(null);
       return;
     }
@@ -71,7 +75,7 @@ export function WorkspacePdfViewer({
         destroyDoc().catch(() => {});
       }
     };
-  }, [documentItem?.id]);
+  }, [documentItem?.id, documentItem?.pdfBytes]);
 
   // Render active page to canvas
   useEffect(() => {
@@ -338,11 +342,24 @@ export function WorkspacePdfViewer({
           <div className="flex h-full min-h-[340px] flex-col items-center justify-center text-center">
             <WorkspaceLoading3D />
             <h4 className="mt-4 font-display text-xl font-semibold text-[#242722]">
-              Extracting &amp; Preparing Document
+              {uploadStage || 'Extracting & Preparing Document'}
             </h4>
             <p className="mt-1.5 max-w-sm text-sm text-[#242722]/70">
-              Reading PDF pages and grounding content for cited questions.
+              Reading PDF pages, storing securely in your private archive, and preparing cited answers.
             </p>
+            {typeof uploadProgress === 'number' && (
+              <div className="mt-4 w-56 space-y-1.5">
+                <div className="h-2 w-full overflow-hidden rounded-full bg-[#E8CEAA]/60">
+                  <div
+                    className="h-full rounded-full bg-[#064D3B] transition-all duration-300"
+                    style={{ width: `${Math.min(100, Math.max(8, uploadProgress))}%` }}
+                  />
+                </div>
+                <p className="font-mono text-[11px] tabular-nums text-[#064D3B]">
+                  {uploadProgress}%
+                </p>
+              </div>
+            )}
           </div>
         ) : !documentItem ? (
           <div className="flex h-full min-h-[360px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#064D3B]/30 bg-[#FAF7F1] p-8 text-center">
@@ -351,8 +368,8 @@ export function WorkspacePdfViewer({
               Upload a PDF to Begin
             </h4>
             <p className="mt-2 max-w-md text-sm leading-relaxed text-[#242722]/72">
-              Drop a PDF document here or select one from your computer to read pages, search
-              extracted text, and ask grounded AI questions.
+              Drop a PDF document here or select one from your computer to store it in your private
+              FOLIC archive, search extracted text, and ask grounded AI questions.
             </p>
 
             {uploadError && (
@@ -371,16 +388,38 @@ export function WorkspacePdfViewer({
             </button>
           </div>
         ) : viewMode === 'pdf' ? (
-          <div className="flex flex-col items-center">
-            {renderError && (
-              <div className="mb-3 rounded-xl border border-[#985A40]/35 bg-[#E8CEAA]/45 px-4 py-2 text-xs text-[#985A40]">
-                {renderError}
+          documentItem.pdfBytes ? (
+            <div className="flex flex-col items-center">
+              {renderError && (
+                <div className="mb-3 rounded-xl border border-[#985A40]/35 bg-[#E8CEAA]/45 px-4 py-2 text-xs text-[#985A40]">
+                  {renderError}
+                </div>
+              )}
+              <div className="overflow-auto rounded-xl border border-[#242722]/15 bg-white p-2 shadow-[0_16px_40px_-16px_rgba(7,56,46,0.22)]">
+                <canvas ref={canvasRef} className="block max-w-full" />
               </div>
-            )}
-            <div className="overflow-auto rounded-xl border border-[#242722]/15 bg-white p-2 shadow-[0_16px_40px_-16px_rgba(7,56,46,0.22)]">
-              <canvas ref={canvasRef} className="block max-w-full" />
             </div>
-          </div>
+          ) : (
+            <div className="flex h-full min-h-[320px] flex-col items-center justify-center rounded-2xl border border-[#064D3B]/15 bg-[#FAF7F1] p-6 text-center">
+              <WorkspaceLoading3D />
+              <p className="mt-3 text-sm font-semibold text-[#242722]">
+                {documentItem.pdfLoading
+                  ? 'Retrieving PDF from private storage...'
+                  : 'PDF file preview is stored privately'}
+              </p>
+              <p className="mt-1 max-w-sm text-xs text-[#242722]/70">
+                Extracted text, search, and AI citations are ready immediately, or switch to
+                Extracted Text view above.
+              </p>
+              <button
+                type="button"
+                onClick={() => setViewMode('extracted')}
+                className="mt-4 rounded-full bg-[#064D3B] px-4 py-2 text-xs font-semibold text-[#F5F0E6] hover:bg-[#07382E] cursor-pointer"
+              >
+                View Extracted Text
+              </button>
+            </div>
+          )
         ) : (
           <div className="mx-auto max-w-2xl rounded-2xl border border-[#242722]/12 bg-[#FAF7F1] p-6 shadow-sm">
             <div className="mb-4 flex items-center justify-between border-b border-[#242722]/10 pb-3">

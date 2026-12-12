@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" fill="none">
+  <rect width="1200" height="630" fill="#07382E"/>
+  <radialGradient id="g1" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(930 140) rotate(130) scale(560)">
+    <stop stop-color="#8CA98A" stop-opacity="0.26"/>
+    <stop offset="1" stop-color="#07382E" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="g2" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(220 530) rotate(-35) scale(480)">
+    <stop stop-color="#B87954" stop-opacity="0.2"/>
+    <stop offset="1" stop-color="#07382E" stop-opacity="0"/>
+  </radialGradient>
+  <rect width="1200" height="630" fill="url(#g1)"/>
+  <rect width="1200" height="630" fill="url(#g2)"/>
+  <rect x="44" y="44" width="1112" height="542" rx="34" stroke="#B5C9A5" stroke-opacity="0.24" stroke-width="2" fill="#064D3B" fill-opacity="0.48"/>
+
+  <!-- Central Brand Lockup -->
+  <g transform="translate(104 166)">
+    <rect width="108" height="108" rx="26" fill="#07382E" stroke="#E8CEAA" stroke-opacity="0.35" stroke-width="2"/>
+    <g transform="translate(16 16) scale(2.0)">
+      <path d="M7 9.5C7 8.39543 7.89543 7.5 9 7.5H20.5" stroke="#E8CEAA" stroke-opacity="0.72" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M9.5 6.5H22.2L28.5 12.8V30C28.5 31.1046 27.6046 32 26.5 32H11.5C10.3954 32 9.5 31.1046 9.5 30V6.5Z" fill="#F5F0E6" fill-opacity="0.09" stroke="#F5F0E6" stroke-width="1.75" stroke-linejoin="round"/>
+      <path d="M22.2 6.5V11.8C22.2 12.3523 22.6477 12.8 23.2 12.8H28.5" stroke="#E8CEAA" stroke-width="1.55" stroke-linejoin="round"/>
+      <path d="M13.5 13.5H18.5" stroke="#F5F0E6" stroke-opacity="0.58" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M14.6 25.8C14.6 19.6 18.4 15.6 24.1 15.3C23.8 21.1 20.0 25.1 14.6 25.8Z" fill="#B5C9A5" fill-opacity="0.28" stroke="#B5C9A5" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M13.4 27.4C16.3 23.6 19.5 19.8 23.2 16.2" stroke="#E8CEAA" stroke-width="1.4" stroke-linecap="round"/>
+    </g>
+
+    <text x="140" y="72" fill="#F5F0E6" font-family="Fraunces, Georgia, serif" font-size="68" font-weight="600" letter-spacing="3.5">FOLIC</text>
+    <text x="142" y="114" fill="#E8CEAA" font-family="Fraunces, Georgia, serif" font-size="30" font-style="italic">Knowledge, Beautifully Understood.</text>
+
+    <text x="4" y="198" fill="#F5F0E6" fill-opacity="0.88" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="24">
+      AI-Powered Document Intelligence · PDF Chat · Summaries · Flashcards · Quizzes
+    </text>
+    <text x="4" y="246" fill="#B5C9A5" font-family="JetBrains Mono, monospace" font-size="16" letter-spacing="2">
+      UNDERSTAND MORE · READ LESS · THINK SMARTER
+    </text>
+  </g>
+
+  <!-- Right Stacked Document Motif -->
+  <g transform="translate(860 154)">
+    <rect x="0" y="34" width="180" height="236" rx="18" transform="rotate(-10 0 34)" fill="#8CA98A" fill-opacity="0.72"/>
+    <rect x="26" y="18" width="180" height="236" rx="18" transform="rotate(-3 26 18)" fill="#E8CEAA"/>
+    <path d="M52 8H198L232 42V232C232 240.837 224.837 248 216 248H52C43.1634 248 36 240.837 36 232V24C36 15.1634 43.1634 8 52 8Z" fill="#FAF6ED"/>
+    <path d="M198 8V32C198 37.5228 202.477 42 208 42H232" fill="#E8CEAA"/>
+    <rect x="66" y="54" width="76" height="8" rx="4" fill="#064D3B"/>
+    <rect x="66" y="84" width="128" height="6" rx="3" fill="#242722" fill-opacity="0.22"/>
+    <rect x="66" y="102" width="110" height="6" rx="3" fill="#242722" fill-opacity="0.18"/>
+    <rect x="66" y="120" width="120" height="6" rx="3" fill="#242722" fill-opacity="0.18"/>
+    <path d="M74 206C74 178 92 158 122 156C120 184 102 204 74 206Z" fill="#8CA98A" fill-opacity="0.34" stroke="#064D3B" stroke-width="2.5"/>
+    <path d="M68 214C86 196 102 178 118 161" stroke="#985A40" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+</svg>

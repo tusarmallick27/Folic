@@ -4,6 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, Type } from '@google/genai';
+import { createClient } from '@supabase/supabase-js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -11,6 +12,55 @@ const __dirname = path.dirname(__filename);
 const MODEL_NAME = 'gemini-4-hydrogen';
 const MAX_TEXT_CHARS = 180_000;
 const MAX_PDF_BASE64_CHARS = 16_000_000;
+
+async function verifySupabaseRequestAuth(
+  req: express.Request,
+  res: express.Response,
+  next: express.NextFunction
+) {
+  const supabaseUrl = (process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '').trim();
+  const supabaseAnonKey = (
+    process.env.VITE_SUPABASE_ANON_KEY ||
+    process.env.SUPABASE_ANON_KEY ||
+    ''
+  ).trim();
+
+  const isConfigured =
+    supabaseUrl.startsWith('http') &&
+    !supabaseUrl.includes('YOUR_PROJECT_REF') &&
+    supabaseAnonKey.length >= 20 &&
+    !supabaseAnonKey.includes('YOUR_SUPABASE_ANON_KEY');
+
+  if (!isConfigured) {
+    next();
+    return;
+  }
+
+  const authHeader = req.headers.authorization;
+  const token =
+    typeof authHeader === 'string' && authHeader.startsWith('Bearer ')
+      ? authHeader.slice(7).trim()
+      : '';
+
+  if (!token) {
+    res.status(401).json({ error: 'Authentication required. Please sign in to use FOLIC AI.' });
+    return;
+  }
+
+  try {
+    const authClient = createClient(supabaseUrl, supabaseAnonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data, error } = await authClient.auth.getUser(token);
+    if (error || !data.user) {
+      res.status(401).json({ error: 'Invalid or expired session. Please sign in again.' });
+      return;
+    }
+    next();
+  } catch {
+    res.status(401).json({ error: 'Could not verify user session.' });
+  }
+}
 
 interface PageInput {
   pageNumber: number;
@@ -143,6 +193,8 @@ async function createAppServer() {
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
   });
+
+  app.use('/api/folic', verifySupabaseRequestAuth);
 
   // 1. Analyze uploaded PDF: brief overview + 4 grounded suggested questions
   app.post('/api/folic/analyze', async (req, res) => {

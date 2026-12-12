@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ArrowUp } from 'lucide-react';
 import { FolicLogo } from '../brand/FolicLogo';
 import { FooterModalKind, FooterModals } from './FooterModals';
+import { useAuth } from '../../context/AuthContext';
 
 interface FooterLinkItem {
   label: string;
@@ -110,10 +111,21 @@ function MinimalBotanicalDocumentIllustration() {
 }
 
 export function Footer() {
+  const { currentRoute, navigateToRoute } = useAuth();
   const [activeModal, setActiveModal] = useState<FooterModalKind>(null);
   const currentYear = new Date().getFullYear();
 
   const scrollToTarget = (targetId: string) => {
+    if (currentRoute !== '/') {
+      navigateToRoute('/');
+      requestAnimationFrame(() => {
+        const el = document.getElementById(targetId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+      return;
+    }
     const el = document.getElementById(targetId);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -178,12 +190,15 @@ export function Footer() {
             {/* Brand Column + Minimal Botanical Document Illustration */}
             <div className="space-y-5 sm:col-span-2 lg:col-span-1">
               <a
-                href="#hero"
+                href="/"
                 onClick={(e) => {
                   e.preventDefault();
+                  if (currentRoute !== '/') {
+                    navigateToRoute('/');
+                  }
                   scrollToTop();
                 }}
-                aria-label="FOLIC — Return to top"
+                aria-label="FOLIC — Return to homepage"
                 className="inline-flex rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E8CEAA]"
               >
                 <FolicLogo variant="light" size="md" animated={false} />
