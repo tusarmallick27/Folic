@@ -3,6 +3,7 @@ import { Navbar } from './components/layout/Navbar';
 import { HeroFoundation } from './components/sections/HeroFoundation';
 import { IntelligencePanel } from './components/sections/IntelligencePanel';
 import { CapabilityCardsSection } from './components/sections/CapabilityCardsSection';
+import { HowItWorksSection } from './components/sections/HowItWorksSection';
 import { ArchitectureBlueprint } from './components/sections/ArchitectureBlueprint';
 import { Footer } from './components/layout/Footer';
 
@@ -14,6 +15,7 @@ export default function App() {
         <HeroFoundation />
         <IntelligencePanel />
         <CapabilityCardsSection />
+        <HowItWorksSection />
         <ArchitectureBlueprint />
       </main>
       <Footer />
