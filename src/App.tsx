@@ -5,6 +5,7 @@ import { IntelligencePanel } from './components/sections/IntelligencePanel';
 import { CapabilityCardsSection } from './components/sections/CapabilityCardsSection';
 import { HowItWorksSection } from './components/sections/HowItWorksSection';
 import { WorkspaceSection } from './components/workspace/WorkspaceSection';
+import { UseCasesSection } from './components/sections/UseCasesSection';
 import { ArchitectureBlueprint } from './components/sections/ArchitectureBlueprint';
 import { Footer } from './components/layout/Footer';
 
@@ -18,6 +19,7 @@ export default function App() {
         <CapabilityCardsSection />
         <HowItWorksSection />
         <WorkspaceSection />
+        <UseCasesSection />
         <ArchitectureBlueprint />
       </main>
       <Footer />
