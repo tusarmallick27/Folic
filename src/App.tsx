@@ -1,6 +1,8 @@
 import React from 'react';
 import { Navbar } from './components/layout/Navbar';
 import { HeroFoundation } from './components/sections/HeroFoundation';
+import { IntelligencePanel } from './components/sections/IntelligencePanel';
+import { CapabilityCardsSection } from './components/sections/CapabilityCardsSection';
 import { ArchitectureBlueprint } from './components/sections/ArchitectureBlueprint';
 import { Footer } from './components/layout/Footer';
 
@@ -10,6 +12,8 @@ export default function App() {
       <Navbar />
       <main className="flex-1">
         <HeroFoundation />
+        <IntelligencePanel />
+        <CapabilityCardsSection />
         <ArchitectureBlueprint />
       </main>
       <Footer />
