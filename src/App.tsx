@@ -8,6 +8,7 @@ import { WorkspaceSection } from './components/workspace/WorkspaceSection';
 import { UseCasesSection } from './components/sections/UseCasesSection';
 import { WhyFolicSection } from './components/sections/WhyFolicSection';
 import { ArchitectureBlueprint } from './components/sections/ArchitectureBlueprint';
+import { FinalCtaSection } from './components/sections/FinalCtaSection';
 import { Footer } from './components/layout/Footer';
 
 export default function App() {
@@ -23,6 +24,7 @@ export default function App() {
         <UseCasesSection />
         <WhyFolicSection />
         <ArchitectureBlueprint />
+        <FinalCtaSection />
       </main>
       <Footer />
     </div>
