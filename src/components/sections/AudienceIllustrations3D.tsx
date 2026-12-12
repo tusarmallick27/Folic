@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion, MotionValue, useTransform } from 'motion/react';
+import { motion, MotionValue, useReducedMotion, useTransform } from 'motion/react';
 
 export type AudienceId = 'students' | 'researchers' | 'professionals' | 'educators';
 
@@ -14,10 +14,14 @@ export function AudienceIllustration3D({
   mouseX,
   mouseY,
 }: AudienceIllustrationProps) {
+  const prefersReducedMotion = useReducedMotion();
   const backX = useTransform(mouseX, [-0.5, 0.5], [-6, 6]);
   const backY = useTransform(mouseY, [-0.5, 0.5], [-6, 6]);
   const frontX = useTransform(mouseX, [-0.5, 0.5], [9, -9]);
   const frontY = useTransform(mouseY, [-0.5, 0.5], [8, -8]);
+
+  const floatBack = prefersReducedMotion ? undefined : { y: [0, -5, 0] };
+  const floatFront = prefersReducedMotion ? undefined : { y: [0, -6, 0] };
 
   switch (id) {
     case 'students':
@@ -29,7 +33,7 @@ export function AudienceIllustration3D({
           />
           <motion.div
             style={{ x: backX, y: backY }}
-            animate={{ y: [0, -5, 0] }}
+            animate={floatBack}
             transition={{ duration: 4.8, repeat: Infinity, ease: 'easeInOut' }}
             className="absolute inset-0 flex items-center justify-center"
           >
@@ -83,7 +87,7 @@ export function AudienceIllustration3D({
           {/* Floating Study Flashcard */}
           <motion.div
             style={{ x: frontX, y: frontY }}
-            animate={{ y: [0, -7, 0] }}
+            animate={prefersReducedMotion ? undefined : { y: [0, -7, 0] }}
             transition={{ duration: 3.9, delay: 0.25, repeat: Infinity, ease: 'easeInOut' }}
             className="absolute right-4 bottom-3"
           >
@@ -110,7 +114,7 @@ export function AudienceIllustration3D({
           />
           <motion.div
             style={{ x: backX, y: backY }}
-            animate={{ y: [0, -5, 0] }}
+            animate={floatBack}
             transition={{ duration: 5.0, repeat: Infinity, ease: 'easeInOut' }}
             className="absolute inset-0 flex items-center justify-center"
           >
@@ -168,7 +172,7 @@ export function AudienceIllustration3D({
           {/* Elevated Citation & Magnifier Node */}
           <motion.div
             style={{ x: frontX, y: frontY }}
-            animate={{ y: [0, -6, 0] }}
+            animate={floatFront}
             transition={{ duration: 3.8, delay: 0.3, repeat: Infinity, ease: 'easeInOut' }}
             className="absolute right-5 top-4"
           >
@@ -194,7 +198,7 @@ export function AudienceIllustration3D({
           />
           <motion.div
             style={{ x: backX, y: backY }}
-            animate={{ y: [0, -5, 0] }}
+            animate={floatBack}
             transition={{ duration: 4.9, repeat: Infinity, ease: 'easeInOut' }}
             className="absolute inset-0 flex items-center justify-center"
           >
@@ -236,7 +240,7 @@ export function AudienceIllustration3D({
           {/* Elevated Executive Brief Card */}
           <motion.div
             style={{ x: frontX, y: frontY }}
-            animate={{ y: [0, -6, 0] }}
+            animate={floatFront}
             transition={{ duration: 3.7, delay: 0.2, repeat: Infinity, ease: 'easeInOut' }}
             className="absolute left-5 bottom-4"
           >
@@ -263,7 +267,7 @@ export function AudienceIllustration3D({
           />
           <motion.div
             style={{ x: backX, y: backY }}
-            animate={{ y: [0, -5, 0] }}
+            animate={floatBack}
             transition={{ duration: 4.7, repeat: Infinity, ease: 'easeInOut' }}
             className="absolute inset-0 flex items-center justify-center"
           >
@@ -313,7 +317,7 @@ export function AudienceIllustration3D({
           {/* Elevated Educator Check Medallion */}
           <motion.div
             style={{ x: frontX, y: frontY }}
-            animate={{ y: [0, -6, 0] }}
+            animate={floatFront}
             transition={{ duration: 3.9, delay: 0.25, repeat: Infinity, ease: 'easeInOut' }}
             className="absolute right-5 bottom-4"
           >

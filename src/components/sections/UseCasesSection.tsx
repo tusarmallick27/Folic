@@ -101,6 +101,7 @@ function AudienceCard({
   });
 
   const handlePointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType !== 'mouse') return;
     const el = cardRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();

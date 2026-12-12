@@ -1,12 +1,13 @@
 import React from 'react';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 
 export function WorkspaceEmptyState3D() {
+  const prefersReducedMotion = useReducedMotion();
   return (
     <div className="relative mx-auto h-40 w-52 select-none" aria-hidden="true">
       <div className="absolute bottom-3 left-1/2 h-5 w-36 -translate-x-1/2 rounded-full bg-[#07382E]/18 blur-md" />
       <motion.div
-        animate={{ y: [0, -6, 0] }}
+        animate={prefersReducedMotion ? undefined : { y: [0, -6, 0] }}
         transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
         className="flex h-full w-full items-center justify-center"
       >
@@ -63,11 +64,12 @@ export function WorkspaceEmptyState3D() {
 }
 
 export function WorkspaceLoading3D() {
+  const prefersReducedMotion = useReducedMotion();
   return (
     <div className="relative mx-auto h-36 w-48 select-none" aria-hidden="true">
       <div className="absolute bottom-2 left-1/2 h-4 w-32 -translate-x-1/2 rounded-full bg-[#07382E]/20 blur-md" />
       <motion.div
-        animate={{ y: [0, -5, 0], rotate: [-1, 1, -1] }}
+        animate={prefersReducedMotion ? undefined : { y: [0, -5, 0], rotate: [-1, 1, -1] }}
         transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
         className="flex h-full w-full items-center justify-center"
       >
@@ -84,11 +86,13 @@ export function WorkspaceLoading3D() {
         </svg>
       </motion.div>
 
-      <motion.div
-        animate={{ y: [-38, 34, -38] }}
-        transition={{ duration: 2.1, repeat: Infinity, ease: 'easeInOut' }}
-        className="absolute inset-x-10 top-1/2 h-[2px] rounded-full bg-gradient-to-r from-transparent via-[#064D3B] to-transparent"
-      />
+      {!prefersReducedMotion && (
+        <motion.div
+          animate={{ y: [-38, 34, -38] }}
+          transition={{ duration: 2.1, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute inset-x-10 top-1/2 h-[2px] rounded-full bg-gradient-to-r from-transparent via-[#064D3B] to-transparent"
+        />
+      )}
     </div>
   );
 }

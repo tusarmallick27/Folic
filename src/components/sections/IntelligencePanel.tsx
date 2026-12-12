@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { motion, useMotionValue, useSpring, useTransform } from 'motion/react';
+import { motion, useMotionValue, useScroll, useSpring, useTransform } from 'motion/react';
 import {
   ArrowUpRight,
   BookOpenCheck,
@@ -87,6 +87,7 @@ function PillarColumn({ pillar, index, isSelected, onSelect }: PillarColumnProps
   const Icon = pillar.icon;
 
   const handlePointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType !== 'mouse') return;
     const el = cardRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
@@ -184,6 +185,13 @@ function PillarColumn({ pillar, index, isSelected, onSelect }: PillarColumnProps
 
 export function IntelligencePanel() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const panelRef = useRef<HTMLElement | null>(null);
+
+  const { scrollYProgress } = useScroll({
+    target: panelRef,
+    offset: ['start end', 'end start'],
+  });
+  const contourShiftY = useTransform(scrollYProgress, [0, 1], [-16, 16]);
 
   const selectedPillar = INTELLIGENCE_PILLARS.find((p) => p.id === selectedId) ?? null;
 
@@ -200,6 +208,7 @@ export function IntelligencePanel() {
 
   return (
     <section
+      ref={panelRef}
       id="features"
       aria-label="Core document intelligence capabilities"
       className="relative w-full bg-[#F5F0E6] paper-grain py-12 md:py-16 lg:py-20"
@@ -218,9 +227,10 @@ export function IntelligencePanel() {
             className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#07382E]/90 via-[#064D3B]/80 to-[#07382E]/95"
           />
 
-          <svg
+          <motion.svg
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.075]"
+            style={{ y: contourShiftY }}
+            className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.08]"
             preserveAspectRatio="xMidYMid slice"
             viewBox="0 0 1200 420"
             fill="none"
@@ -241,7 +251,7 @@ export function IntelligencePanel() {
               strokeWidth="0.9"
               strokeDasharray="4 6"
             />
-          </svg>
+          </motion.svg>
 
           {/* Four Equally Spaced Columns (2-col on mobile, 4-col on desktop) */}
           <div className="relative z-10 p-4 sm:p-6 lg:p-8">

@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion, MotionValue, useTransform } from 'motion/react';
+import { motion, MotionValue, useReducedMotion, useTransform } from 'motion/react';
 
 export type CapabilityCardId =
   | 'smart-pdf-chat'
@@ -16,10 +16,14 @@ interface IllustrationProps {
 }
 
 export function CapabilityIllustration3D({ id, mouseX, mouseY }: IllustrationProps) {
+  const prefersReducedMotion = useReducedMotion();
   const layerBackX = useTransform(mouseX, [-0.5, 0.5], [-6, 6]);
   const layerBackY = useTransform(mouseY, [-0.5, 0.5], [-6, 6]);
   const layerFrontX = useTransform(mouseX, [-0.5, 0.5], [10, -10]);
   const layerFrontY = useTransform(mouseY, [-0.5, 0.5], [8, -8]);
+
+  const floatBack = prefersReducedMotion ? undefined : { y: [0, -4, 0] };
+  const floatFront = prefersReducedMotion ? undefined : { y: [0, -6, 0] };
 
   switch (id) {
     case 'smart-pdf-chat':
@@ -33,7 +37,7 @@ export function CapabilityIllustration3D({ id, mouseX, mouseY }: IllustrationPro
           {/* Back Layered Document */}
           <motion.div
             style={{ x: layerBackX, y: layerBackY }}
-            animate={{ y: [0, -4, 0] }}
+            animate={floatBack}
             transition={{ duration: 4.8, repeat: Infinity, ease: 'easeInOut' }}
             className="absolute inset-0 flex items-center justify-center"
           >
@@ -72,7 +76,7 @@ export function CapabilityIllustration3D({ id, mouseX, mouseY }: IllustrationPro
           {/* Elevated Front AI Conversation Bubble */}
           <motion.div
             style={{ x: layerFrontX, y: layerFrontY }}
-            animate={{ y: [0, -6, 0] }}
+            animate={floatFront}
             transition={{ duration: 3.9, delay: 0.4, repeat: Infinity, ease: 'easeInOut' }}
             className="absolute right-4 bottom-4 sm:right-6"
           >
@@ -97,7 +101,7 @@ export function CapabilityIllustration3D({ id, mouseX, mouseY }: IllustrationPro
           />
           <motion.div
             style={{ x: layerBackX, y: layerBackY }}
-            animate={{ y: [0, -4, 0] }}
+            animate={floatBack}
             transition={{ duration: 5.1, repeat: Infinity, ease: 'easeInOut' }}
             className="absolute inset-0 flex items-center justify-center"
           >
@@ -123,7 +127,7 @@ export function CapabilityIllustration3D({ id, mouseX, mouseY }: IllustrationPro
           {/* Floating brass clip & distilled badge */}
           <motion.div
             style={{ x: layerFrontX, y: layerFrontY }}
-            animate={{ y: [0, -6, 0], rotate: [2, -1, 2] }}
+            animate={prefersReducedMotion ? undefined : { y: [0, -6, 0], rotate: [2, -1, 2] }}
             transition={{ duration: 4.2, repeat: Infinity, ease: 'easeInOut' }}
             className="absolute right-6 top-3"
           >
@@ -144,7 +148,7 @@ export function CapabilityIllustration3D({ id, mouseX, mouseY }: IllustrationPro
           />
           <motion.div
             style={{ x: layerBackX, y: layerBackY }}
-            animate={{ y: [0, -4, 0] }}
+            animate={floatBack}
             transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
             className="absolute inset-0 flex items-center justify-center"
           >
@@ -172,7 +176,7 @@ export function CapabilityIllustration3D({ id, mouseX, mouseY }: IllustrationPro
           {/* Elevated recall card */}
           <motion.div
             style={{ x: layerFrontX, y: layerFrontY }}
-            animate={{ y: [0, -7, 0] }}
+            animate={floatFront}
             transition={{ duration: 3.7, delay: 0.3, repeat: Infinity, ease: 'easeInOut' }}
             className="absolute left-5 top-4"
           >
@@ -193,7 +197,7 @@ export function CapabilityIllustration3D({ id, mouseX, mouseY }: IllustrationPro
           />
           <motion.div
             style={{ x: layerBackX, y: layerBackY }}
-            animate={{ y: [0, -4, 0] }}
+            animate={floatBack}
             transition={{ duration: 4.9, repeat: Infinity, ease: 'easeInOut' }}
             className="absolute inset-0 flex items-center justify-center"
           >
@@ -221,7 +225,7 @@ export function CapabilityIllustration3D({ id, mouseX, mouseY }: IllustrationPro
           {/* Elevated Check Medallion */}
           <motion.div
             style={{ x: layerFrontX, y: layerFrontY }}
-            animate={{ y: [0, -6, 0] }}
+            animate={floatFront}
             transition={{ duration: 4.0, delay: 0.2, repeat: Infinity, ease: 'easeInOut' }}
             className="absolute right-5 bottom-4"
           >
@@ -242,7 +246,7 @@ export function CapabilityIllustration3D({ id, mouseX, mouseY }: IllustrationPro
           />
           <motion.div
             style={{ x: layerBackX, y: layerBackY }}
-            animate={{ y: [0, -4, 0] }}
+            animate={floatBack}
             transition={{ duration: 5.0, repeat: Infinity, ease: 'easeInOut' }}
             className="absolute inset-0 flex items-center justify-center"
           >
@@ -266,7 +270,7 @@ export function CapabilityIllustration3D({ id, mouseX, mouseY }: IllustrationPro
           {/* Elevated front cream language card */}
           <motion.div
             style={{ x: layerFrontX, y: layerFrontY }}
-            animate={{ y: [0, -6, 0] }}
+            animate={floatFront}
             transition={{ duration: 3.8, delay: 0.35, repeat: Infinity, ease: 'easeInOut' }}
             className="absolute bottom-3 left-1/2 -translate-x-1/2"
           >
@@ -289,7 +293,7 @@ export function CapabilityIllustration3D({ id, mouseX, mouseY }: IllustrationPro
           />
           <motion.div
             style={{ x: layerBackX, y: layerBackY }}
-            animate={{ y: [0, -4, 0] }}
+            animate={floatBack}
             transition={{ duration: 4.7, repeat: Infinity, ease: 'easeInOut' }}
             className="absolute inset-0 flex items-center justify-center"
           >
@@ -310,7 +314,7 @@ export function CapabilityIllustration3D({ id, mouseX, mouseY }: IllustrationPro
           {/* Floating extracted knowledge prism & leaf badge */}
           <motion.div
             style={{ x: layerFrontX, y: layerFrontY }}
-            animate={{ y: [0, -7, 0] }}
+            animate={floatFront}
             transition={{ duration: 3.9, delay: 0.25, repeat: Infinity, ease: 'easeInOut' }}
             className="absolute right-4 top-3 sm:right-6"
           >

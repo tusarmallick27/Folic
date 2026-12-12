@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   BookOpenCheck,
@@ -12,7 +12,29 @@ import {
 } from 'lucide-react';
 import { FOLIC_MOTION } from '../../design/tokens';
 import { EditorialKicker } from '../ui/Primitives';
-import { WhyFolicCanvas } from '../three/WhyFolicCanvas';
+
+const WhyFolicCanvas = lazy(() => import('../three/WhyFolicCanvas'));
+
+function WhyFolicLoadingChamber() {
+  return (
+    <div
+      className="flex h-full w-full flex-col items-center justify-center p-6 text-center"
+      aria-label="Loading 3D document stack"
+    >
+      <svg viewBox="0 0 180 180" className="h-32 w-32 opacity-80" fill="none" aria-hidden="true">
+        <rect x="34" y="46" width="96" height="106" rx="12" transform="rotate(-7 34 46)" fill="#8CA98A" fillOpacity="0.45" />
+        <rect x="44" y="38" width="96" height="106" rx="12" fill="#E8CEAA" />
+        <rect x="50" y="32" width="96" height="106" rx="12" fill="#FAF6ED" />
+        <rect x="66" y="54" width="46" height="5" rx="2.5" fill="#064D3B" />
+        <rect x="66" y="70" width="64" height="4" rx="2" fill="#242722" fillOpacity="0.2" />
+        <rect x="66" y="82" width="52" height="4" rx="2" fill="#242722" fillOpacity="0.16" />
+      </svg>
+      <p className="mt-2 font-mono text-[11px] tracking-[0.14em] text-[#B5C9A5]/80">
+        PREPARING STACK
+      </p>
+    </div>
+  );
+}
 
 interface DifferentiationPoint {
   index: number;
@@ -100,6 +122,24 @@ const DIFFERENTIATORS: DifferentiationPoint[] = [
 
 export function WhyFolicSection() {
   const [activeIndex, setActiveIndex] = useState<number | null>(0);
+  const [shouldLoad3D, setShouldLoad3D] = useState(false);
+  const sectionRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setShouldLoad3D(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '450px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const leftItems = DIFFERENTIATORS.slice(0, 4);
   const rightItems = DIFFERENTIATORS.slice(4, 8);
@@ -161,6 +201,7 @@ export function WhyFolicSection() {
 
   return (
     <section
+      ref={sectionRef}
       id="why-folic"
       aria-label="Why Choose FOLIC"
       className="relative w-full bg-[#F5F0E6] paper-grain py-16 md:py-24 scroll-mt-20"
@@ -248,7 +289,13 @@ export function WhyFolicSection() {
               className="relative z-10 flex w-full flex-col overflow-hidden rounded-[28px] border border-[#B5C9A5]/25 botanical-dark-surface shadow-[0_28px_64px_-22px_rgba(7,56,46,0.48)]"
             >
               <div className="h-[340px] w-full sm:h-[380px]">
-                <WhyFolicCanvas activeIndex={activeIndex} />
+                {shouldLoad3D ? (
+                  <Suspense fallback={<WhyFolicLoadingChamber />}>
+                    <WhyFolicCanvas activeIndex={activeIndex} />
+                  </Suspense>
+                ) : (
+                  <WhyFolicLoadingChamber />
+                )}
               </div>
 
               <div className="border-t border-[#B5C9A5]/15 bg-[#064D3B]/90 px-5 py-3.5 text-[#F5F0E6]">

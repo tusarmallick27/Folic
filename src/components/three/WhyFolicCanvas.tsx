@@ -129,9 +129,12 @@ function createRoundedRectShape(w: number, h: number, r = 0.08): THREE.Shape {
 export function WhyFolicCanvas({ activeIndex, className = '' }: WhyFolicCanvasProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const activeIndexRef = useRef<number | null>(activeIndex);
+  const triggerRenderRef = useRef<(() => void) | null>(null);
+  const [webglFailed, setWebglFailed] = React.useState(false);
 
   useEffect(() => {
     activeIndexRef.current = activeIndex;
+    triggerRenderRef.current?.();
   }, [activeIndex]);
 
   useEffect(() => {
@@ -145,22 +148,31 @@ export function WhyFolicCanvas({ activeIndex, className = '' }: WhyFolicCanvasPr
     const width = container.clientWidth || 440;
     const height = container.clientHeight || 440;
 
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: !isSoftwareGl,
+        alpha: true,
+        powerPreference: 'high-performance',
+      });
+    } catch {
+      setWebglFailed(true);
+      return;
+    }
+
     const scene = new THREE.Scene();
 
     const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 40);
     camera.position.set(0, 1.35, 6.2);
     camera.lookAt(0, 0.1, 0);
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: !isSoftwareGl,
-      alpha: true,
-      powerPreference: 'high-performance',
-    });
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(
+      isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, isCompact ? 1.5 : 2)
+    );
     renderer.setSize(width, height);
     renderer.shadowMap.enabled = !isSoftwareGl;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -180,8 +192,8 @@ export function WhyFolicCanvas({ activeIndex, className = '' }: WhyFolicCanvasPr
     const keyLight = new THREE.DirectionalLight(0xfff2dc, 1.85);
     keyLight.position.set(3.8, 5.8, 4.5);
     keyLight.castShadow = !isSoftwareGl;
-    keyLight.shadow.mapSize.width = 1024;
-    keyLight.shadow.mapSize.height = 1024;
+    keyLight.shadow.mapSize.width = isCompact ? 512 : 1024;
+    keyLight.shadow.mapSize.height = isCompact ? 512 : 1024;
     keyLight.shadow.bias = -0.0005;
     keyLight.shadow.normalBias = 0.02;
     scene.add(keyLight);
@@ -191,7 +203,7 @@ export function WhyFolicCanvas({ activeIndex, className = '' }: WhyFolicCanvasPr
     scene.add(rimLight);
 
     const disposables: Array<{ dispose: () => void }> = [envTex];
-    const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
+    const maxAnisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
 
     const masterGroup = new THREE.Group();
     scene.add(masterGroup);
@@ -371,6 +383,22 @@ export function WhyFolicCanvas({ activeIndex, className = '' }: WhyFolicCanvasPr
       renderer.compile(scene, camera);
     }
 
+    let pointerX = 0;
+    let pointerY = 0;
+    const handlePointerMove = (e: PointerEvent) => {
+      if (isCompact || e.pointerType !== 'mouse') return;
+      const rect = container.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      pointerX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerY = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
+    };
+    const handlePointerLeave = () => {
+      pointerX = 0;
+      pointerY = 0;
+    };
+    container.addEventListener('pointermove', handlePointerMove, { passive: true });
+    container.addEventListener('pointerleave', handlePointerLeave);
+
     const handleResize = () => {
       if (!container) return;
       const w = container.clientWidth;
@@ -379,12 +407,71 @@ export function WhyFolicCanvas({ activeIndex, className = '' }: WhyFolicCanvasPr
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      if (prefersReducedMotion) {
+        renderSingleFrame();
+      }
     };
     window.addEventListener('resize', handleResize);
 
     let disposed = false;
     let frameId = 0;
+    let isInViewport = true;
+    let isTabVisible = !document.hidden;
     const clock = new THREE.Clock();
+
+    function applySceneState(delta: number, elapsed: number) {
+      const motionFactor = prefersReducedMotion ? 0 : 1;
+
+      masterGroup.rotation.y = THREE.MathUtils.damp(
+        masterGroup.rotation.y,
+        pointerX * 0.22 * motionFactor,
+        4.2,
+        delta
+      );
+      masterGroup.rotation.x = THREE.MathUtils.damp(
+        masterGroup.rotation.x,
+        -pointerY * 0.12 * motionFactor,
+        4.2,
+        delta
+      );
+
+      // Gentle continuous rotation of central document stack + orbiting nodes
+      stackGroup.rotation.y = elapsed * 0.22 * motionFactor;
+      stackGroup.position.y = Math.sin(elapsed * 0.8) * 0.05 * motionFactor;
+
+      nodeOrbitGroup.rotation.y = -elapsed * 0.14 * motionFactor;
+
+      const selectedIdx = activeIndexRef.current;
+      nodeEntries.forEach((entry, idx) => {
+        const isHighlighted = selectedIdx === idx;
+        const targetS = isHighlighted ? 1.55 : 1.0;
+        _targetScale.setScalar(targetS);
+        if (prefersReducedMotion) {
+          entry.group.scale.copy(_targetScale);
+        } else {
+          entry.group.scale.lerp(_targetScale, 1 - Math.exp(-8 * delta));
+        }
+        entry.group.position.y =
+          entry.basePos.y + Math.sin(elapsed * 1.15 + entry.phase) * 0.08 * motionFactor;
+        entry.group.rotation.y = elapsed * 0.7 * motionFactor;
+        entry.mat.emissive.setHex(isHighlighted ? 0xe8ceaa : 0x000000);
+        entry.mat.emissiveIntensity = isHighlighted ? 0.45 : 0;
+      });
+
+      particles.rotation.y = elapsed * 0.04 * motionFactor;
+    }
+
+    function renderSingleFrame() {
+      if (disposed) return;
+      applySceneState(0.016, 0);
+      renderer.render(scene, camera);
+    }
+
+    triggerRenderRef.current = () => {
+      if (prefersReducedMotion) {
+        renderSingleFrame();
+      }
+    };
 
     function afterDraw(cb: () => void) {
       if (disposed) return;
@@ -407,34 +494,28 @@ export function WhyFolicCanvas({ activeIndex, className = '' }: WhyFolicCanvasPr
       frameId = window.setTimeout(poll, 5);
     }
 
+    function stopLoop() {
+      cancelAnimationFrame(frameId);
+      clearTimeout(frameId);
+      frameId = 0;
+    }
+
     function tick() {
-      if (disposed) return;
+      if (disposed || !isInViewport || !isTabVisible) {
+        frameId = 0;
+        return;
+      }
+
       const delta = Math.min(clock.getDelta(), 0.1);
       const elapsed = clock.getElapsedTime();
-      const motionFactor = prefersReducedMotion ? 0 : 1;
-
-      // Gentle continuous rotation of central document stack + orbiting nodes
-      stackGroup.rotation.y = elapsed * 0.22 * motionFactor;
-      stackGroup.position.y = Math.sin(elapsed * 0.8) * 0.05 * motionFactor;
-
-      nodeOrbitGroup.rotation.y = -elapsed * 0.14 * motionFactor;
-
-      const selectedIdx = activeIndexRef.current;
-      nodeEntries.forEach((entry, idx) => {
-        const isHighlighted = selectedIdx === idx;
-        const targetS = isHighlighted ? 1.55 : 1.0;
-        _targetScale.setScalar(targetS);
-        entry.group.scale.lerp(_targetScale, 1 - Math.exp(-8 * delta));
-        entry.group.position.y =
-          entry.basePos.y + Math.sin(elapsed * 1.15 + entry.phase) * 0.08 * motionFactor;
-        entry.group.rotation.y = elapsed * 0.7 * motionFactor;
-        entry.mat.emissive.setHex(isHighlighted ? 0xe8ceaa : 0x000000);
-        entry.mat.emissiveIntensity = isHighlighted ? 0.45 : 0;
-      });
-
-      particles.rotation.y = elapsed * 0.04 * motionFactor;
+      applySceneState(delta, elapsed);
 
       renderer.render(scene, camera);
+
+      if (prefersReducedMotion) {
+        frameId = 0;
+        return;
+      }
 
       if (isSoftwareGl) {
         afterDraw(tick);
@@ -443,12 +524,52 @@ export function WhyFolicCanvas({ activeIndex, className = '' }: WhyFolicCanvasPr
       }
     }
 
-    tick();
+    function startOrResumeLoop() {
+      if (disposed || !isInViewport || !isTabVisible) return;
+      if (prefersReducedMotion) {
+        renderSingleFrame();
+        return;
+      }
+      if (!frameId) {
+        clock.getDelta();
+        tick();
+      }
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.some((entry) => entry.isIntersecting);
+        isInViewport = visible;
+        if (visible) {
+          startOrResumeLoop();
+        } else {
+          stopLoop();
+        }
+      },
+      { rootMargin: '120px 0px' }
+    );
+    observer.observe(container);
+
+    const handleVisibilityChange = () => {
+      isTabVisible = !document.hidden;
+      if (isTabVisible) {
+        startOrResumeLoop();
+      } else {
+        stopLoop();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    startOrResumeLoop();
 
     return () => {
       disposed = true;
-      cancelAnimationFrame(frameId);
-      clearTimeout(frameId);
+      triggerRenderRef.current = null;
+      stopLoop();
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      container.removeEventListener('pointermove', handlePointerMove);
+      container.removeEventListener('pointerleave', handlePointerLeave);
       window.removeEventListener('resize', handleResize);
 
       for (const d of disposables) {
@@ -461,6 +582,24 @@ export function WhyFolicCanvas({ activeIndex, className = '' }: WhyFolicCanvasPr
     };
   }, []);
 
+  if (webglFailed) {
+    return (
+      <div
+        className={`flex h-full w-full items-center justify-center p-6 ${className}`}
+        aria-label="Grounded 3D document stack illustration"
+      >
+        <svg viewBox="0 0 240 240" className="h-56 w-56" fill="none">
+          <rect x="44" y="64" width="132" height="148" rx="14" transform="rotate(-8 44 64)" fill="#8CA98A" fillOpacity="0.45" />
+          <rect x="52" y="52" width="132" height="148" rx="14" transform="rotate(-3 52 52)" fill="#E8CEAA" />
+          <rect x="58" y="42" width="132" height="148" rx="14" fill="#FAF6ED" />
+          <rect x="78" y="68" width="56" height="6" rx="3" fill="#064D3B" />
+          <rect x="78" y="88" width="90" height="5" rx="2.5" fill="#242722" fillOpacity="0.22" />
+          <rect x="78" y="102" width="76" height="5" rx="2.5" fill="#242722" fillOpacity="0.18" />
+        </svg>
+      </div>
+    );
+  }
+
   return (
     <div
       ref={mountRef}
@@ -469,3 +608,5 @@ export function WhyFolicCanvas({ activeIndex, className = '' }: WhyFolicCanvasPr
     />
   );
 }
+
+export default WhyFolicCanvas;

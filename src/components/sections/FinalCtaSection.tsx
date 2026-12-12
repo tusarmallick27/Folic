@@ -1,5 +1,12 @@
 import React, { useRef, useState } from 'react';
-import { motion, useMotionValue, useSpring, useTransform } from 'motion/react';
+import {
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from 'motion/react';
 import { ArrowRight, Compass } from 'lucide-react';
 import { FOLIC_MOTION } from '../../design/tokens';
 import { AuthSession, NavAuthModal } from '../layout/NavAuthModal';
@@ -8,12 +15,20 @@ export function FinalCtaSection() {
   const [authOpen, setAuthOpen] = useState(false);
   const [session, setSession] = useState<AuthSession | null>(null);
   const stageRef = useRef<HTMLElement | null>(null);
+  const prefersReducedMotion = useReducedMotion();
 
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
 
   const smoothX = useSpring(mouseX, { stiffness: 140, damping: 22 });
   const smoothY = useSpring(mouseY, { stiffness: 140, damping: 22 });
+
+  const { scrollYProgress } = useScroll({
+    target: stageRef,
+    offset: ['start end', 'end start'],
+  });
+  const scrollDocShift = useTransform(scrollYProgress, [0, 1], [18, -18]);
+  const scrollLeafShift = useTransform(scrollYProgress, [0, 1], [-14, 14]);
 
   const leftDocX = useTransform(smoothX, [-0.5, 0.5], [-14, 14]);
   const leftDocY = useTransform(smoothY, [-0.5, 0.5], [-10, 10]);
@@ -23,6 +38,7 @@ export function FinalCtaSection() {
   const leafShiftY = useTransform(smoothY, [-0.5, 0.5], [-14, 14]);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType !== 'mouse' || prefersReducedMotion) return;
     const el = stageRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
@@ -96,11 +112,12 @@ export function FinalCtaSection() {
             {/* Floating Left Layered 3D Documents & Botanical Leaf (Desktop & Tablet) */}
             <motion.div
               aria-hidden="true"
-              style={{ x: leftDocX, y: leftDocY }}
-              animate={{ y: [0, -8, 0] }}
+              style={prefersReducedMotion ? undefined : { x: leftDocX, y: scrollDocShift }}
+              animate={prefersReducedMotion ? undefined : { y: [0, -8, 0] }}
               transition={{ duration: 5.2, repeat: Infinity, ease: 'easeInOut' }}
               className="pointer-events-none absolute -left-8 top-8 hidden w-48 opacity-90 md:block lg:left-4 lg:w-56"
             >
+              <motion.div style={prefersReducedMotion ? undefined : { y: leftDocY }}>
               <svg
                 viewBox="0 0 220 220"
                 className="w-full drop-shadow-[0_24px_34px_rgba(4,24,18,0.5)]"
@@ -140,16 +157,18 @@ export function FinalCtaSection() {
                 <rect x="64" y="108" width="88" height="16" rx="4" fill="#B5C9A5" fillOpacity="0.55" />
                 <rect x="70" y="114" width="66" height="4.5" rx="2.25" fill="#064D3B" />
               </svg>
+              </motion.div>
             </motion.div>
 
             {/* Floating Right Layered Paper Sheets & Summary Card */}
             <motion.div
               aria-hidden="true"
-              style={{ x: rightDocX, y: rightDocY }}
-              animate={{ y: [0, -9, 0] }}
+              style={prefersReducedMotion ? undefined : { x: rightDocX, y: scrollDocShift }}
+              animate={prefersReducedMotion ? undefined : { y: [0, -9, 0] }}
               transition={{ duration: 4.8, delay: 0.4, repeat: Infinity, ease: 'easeInOut' }}
               className="pointer-events-none absolute -right-8 bottom-6 hidden w-48 opacity-90 md:block lg:right-4 lg:w-56"
             >
+              <motion.div style={prefersReducedMotion ? undefined : { y: rightDocY }}>
               <svg
                 viewBox="0 0 220 210"
                 className="w-full drop-shadow-[0_24px_34px_rgba(4,24,18,0.52)]"
@@ -193,17 +212,23 @@ export function FinalCtaSection() {
                 <rect x="34" y="148" width="90" height="4.5" rx="2.25" fill="#F5F0E6" fillOpacity="0.8" />
                 <rect x="34" y="160" width="62" height="4.5" rx="2.25" fill="#B5C9A5" fillOpacity="0.85" />
               </svg>
+              </motion.div>
             </motion.div>
 
             {/* Gently Swaying Botanical Leaves */}
             <motion.div
               aria-hidden="true"
-              style={{ x: leafShiftX, y: leafShiftY }}
-              animate={{ rotate: [-3, 3, -3], y: [0, -6, 0] }}
+              style={prefersReducedMotion ? undefined : { x: leafShiftX, y: scrollLeafShift }}
+              animate={prefersReducedMotion ? undefined : { rotate: [-3, 3, -3], y: [0, -6, 0] }}
               transition={{ duration: 6.2, repeat: Infinity, ease: 'easeInOut' }}
               className="pointer-events-none absolute right-14 top-8 hidden lg:block"
             >
-              <svg viewBox="0 0 110 110" className="h-24 w-24 opacity-85" fill="none">
+              <motion.svg
+                style={prefersReducedMotion ? undefined : { y: leafShiftY }}
+                viewBox="0 0 110 110"
+                className="h-24 w-24 opacity-85"
+                fill="none"
+              >
                 <path
                   d="M22 88C22 46 48 20 88 18C86 58 60 84 22 88Z"
                   fill="#8CA98A"
@@ -217,17 +242,22 @@ export function FinalCtaSection() {
                   strokeWidth="1.5"
                   strokeLinecap="round"
                 />
-              </svg>
+              </motion.svg>
             </motion.div>
 
             <motion.div
               aria-hidden="true"
-              style={{ x: leafShiftX, y: leafShiftY }}
-              animate={{ rotate: [3, -3, 3], y: [0, -5, 0] }}
+              style={prefersReducedMotion ? undefined : { x: leafShiftX, y: scrollLeafShift }}
+              animate={prefersReducedMotion ? undefined : { rotate: [3, -3, 3], y: [0, -5, 0] }}
               transition={{ duration: 5.6, delay: 0.5, repeat: Infinity, ease: 'easeInOut' }}
               className="pointer-events-none absolute left-16 bottom-8 hidden lg:block"
             >
-              <svg viewBox="0 0 100 100" className="h-20 w-20 opacity-80" fill="none">
+              <motion.svg
+                style={prefersReducedMotion ? undefined : { y: leafShiftY }}
+                viewBox="0 0 100 100"
+                className="h-20 w-20 opacity-80"
+                fill="none"
+              >
                 <path
                   d="M80 82C42 78 20 54 18 18C54 20 78 44 80 82Z"
                   fill="#B87954"
@@ -241,7 +271,7 @@ export function FinalCtaSection() {
                   strokeWidth="1.4"
                   strokeLinecap="round"
                 />
-              </svg>
+              </motion.svg>
             </motion.div>
 
             {/* Center Editorial Copy & Dual CTAs */}

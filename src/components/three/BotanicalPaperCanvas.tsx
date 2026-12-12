@@ -52,21 +52,24 @@ function createDocumentTexture(
   pageNumber: string,
   accentColor: string,
   maxAnisotropy: number,
-  variant: 'sheet' | 'cover' = 'sheet'
+  variant: 'sheet' | 'cover' = 'sheet',
+  isCompact = false
 ): THREE.CanvasTexture {
+  const scale = isCompact ? 0.75 : 1;
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 680;
+  canvas.width = Math.round(512 * scale);
+  canvas.height = Math.round(680 * scale);
   const ctx = canvas.getContext('2d');
 
   if (ctx) {
+    ctx.scale(scale, scale);
     ctx.fillStyle = variant === 'cover' ? '#F5EFE2' : '#FAF6ED';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, 512, 680);
 
     // Subtle paper margin border
     ctx.strokeStyle = 'rgba(36, 39, 34, 0.08)';
     ctx.lineWidth = 2;
-    ctx.strokeRect(24, 24, canvas.width - 48, canvas.height - 48);
+    ctx.strokeRect(24, 24, 512 - 48, 680 - 48);
 
     // Top rule bar
     ctx.fillStyle = accentColor;
@@ -145,7 +148,7 @@ function createDocumentTexture(
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = maxAnisotropy;
+  texture.anisotropy = Math.min(4, maxAnisotropy);
   texture.needsUpdate = true;
   return texture;
 }
@@ -157,20 +160,23 @@ function createSummaryCardTexture(
   bgHex: string,
   fgHex: string,
   accentHex: string,
-  maxAnisotropy: number
+  maxAnisotropy: number,
+  isCompact = false
 ): THREE.CanvasTexture {
+  const scale = isCompact ? 0.75 : 1;
   const canvas = document.createElement('canvas');
-  canvas.width = 420;
-  canvas.height = 260;
+  canvas.width = Math.round(420 * scale);
+  canvas.height = Math.round(260 * scale);
   const ctx = canvas.getContext('2d');
 
   if (ctx) {
+    ctx.scale(scale, scale);
     ctx.fillStyle = bgHex;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, 420, 260);
 
     ctx.strokeStyle = 'rgba(181, 201, 165, 0.25)';
     ctx.lineWidth = 3;
-    ctx.strokeRect(12, 12, canvas.width - 24, canvas.height - 24);
+    ctx.strokeRect(12, 12, 420 - 24, 260 - 24);
 
     ctx.fillStyle = accentHex;
     ctx.fillRect(32, 34, 42, 4);
@@ -212,7 +218,7 @@ function createSummaryCardTexture(
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = maxAnisotropy;
+  texture.anisotropy = Math.min(4, maxAnisotropy);
   texture.needsUpdate = true;
   return texture;
 }
@@ -595,9 +601,12 @@ function buildKnowledgeTriad(): {
 export function BotanicalPaperCanvas({ focusMode, className = '' }: BotanicalPaperCanvasProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const focusModeRef = useRef<SceneFocusMode>(focusMode);
+  const triggerRenderRef = useRef<(() => void) | null>(null);
+  const [webglFailed, setWebglFailed] = React.useState(false);
 
   useEffect(() => {
     focusModeRef.current = focusMode;
+    triggerRenderRef.current?.();
   }, [focusMode]);
 
   useEffect(() => {
@@ -611,6 +620,18 @@ export function BotanicalPaperCanvas({ focusMode, className = '' }: BotanicalPap
     const width = container.clientWidth || 640;
     const height = container.clientHeight || 540;
 
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: !isSoftwareGl,
+        alpha: true,
+        powerPreference: 'high-performance',
+      });
+    } catch {
+      setWebglFailed(true);
+      return;
+    }
+
     const scene = new THREE.Scene();
 
     const camera = new THREE.PerspectiveCamera(
@@ -621,11 +642,6 @@ export function BotanicalPaperCanvas({ focusMode, className = '' }: BotanicalPap
     );
     camera.position.set(0.25, 0.35, isCompactViewport ? 8.8 : 7.8);
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: !isSoftwareGl,
-      alpha: true,
-      powerPreference: 'high-performance',
-    });
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -671,7 +687,7 @@ export function BotanicalPaperCanvas({ focusMode, className = '' }: BotanicalPap
     scene.add(rimLight);
 
     const disposables: Array<{ dispose: () => void }> = [envTexture];
-    const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
+    const maxAnisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
 
     const stageGroup = new THREE.Group();
     scene.add(stageGroup);
@@ -693,7 +709,8 @@ export function BotanicalPaperCanvas({ focusMode, className = '' }: BotanicalPap
       'INDEX 01',
       '#064D3B',
       maxAnisotropy,
-      'cover'
+      'cover',
+      isCompactViewport
     );
     const stackBuilt = buildDimensionalDocumentStack(stackCoverTex);
     stackBuilt.group.position.set(-0.35, -1.18, -0.35);
@@ -766,7 +783,9 @@ export function BotanicalPaperCanvas({ focusMode, className = '' }: BotanicalPap
         cfg.label,
         cfg.page,
         cfg.accent,
-        maxAnisotropy
+        maxAnisotropy,
+        'sheet',
+        isCompactViewport
       );
       const built = buildDocumentSheetGroup(cfg.size[0], cfg.size[1], tex, cfg.clip);
       built.group.position.copy(cfg.pos);
@@ -834,7 +853,8 @@ export function BotanicalPaperCanvas({ focusMode, className = '' }: BotanicalPap
         sc.bg,
         sc.fg,
         sc.accent,
-        maxAnisotropy
+        maxAnisotropy,
+        isCompactViewport
       );
       const card = buildSummaryCardGroup(tex, sc.edge);
       card.group.position.copy(sc.pos);
@@ -978,13 +998,18 @@ export function BotanicalPaperCanvas({ focusMode, className = '' }: BotanicalPap
     let pointerX = 0;
     let pointerY = 0;
     const handlePointerMove = (e: PointerEvent) => {
-      if (isCompactViewport) return;
+      if (isCompactViewport || e.pointerType !== 'mouse') return;
       const rect = container.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) return;
       pointerX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointerY = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
     };
+    const handlePointerLeave = () => {
+      pointerX = 0;
+      pointerY = 0;
+    };
     container.addEventListener('pointermove', handlePointerMove, { passive: true });
+    container.addEventListener('pointerleave', handlePointerLeave);
 
     const handleResize = () => {
       if (!container) return;
@@ -994,12 +1019,57 @@ export function BotanicalPaperCanvas({ focusMode, className = '' }: BotanicalPap
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      if (prefersReducedMotion) {
+        renderSingleFrame();
+      }
     };
     window.addEventListener('resize', handleResize);
 
     let disposed = false;
     let frameId = 0;
+    let isInViewport = true;
+    let isTabVisible = !document.hidden;
     const clock = new THREE.Clock();
+
+    function applyCameraFocus(delta: number, snap = false) {
+      const mode = focusModeRef.current;
+      const baseZ = isCompactViewport ? 8.8 : 7.8;
+
+      if (mode === 'documents') {
+        _targetCamPos.set(-0.1, 0.25, baseZ - 1.25);
+        _lookTarget.set(-0.05, 0.05, 0.1);
+      } else if (mode === 'insights') {
+        _targetCamPos.set(0.85, 0.4, baseZ - 1.1);
+        _lookTarget.set(0.35, 0.1, 0.25);
+      } else if (mode === 'botanical') {
+        _targetCamPos.set(-0.65, -0.25, baseZ - 0.75);
+        _lookTarget.set(-0.2, -0.05, 0);
+      } else {
+        _targetCamPos.set(0.25, 0.35, baseZ);
+        _lookTarget.set(0, 0, 0);
+      }
+
+      if (snap) {
+        camera.position.copy(_targetCamPos);
+      } else {
+        camera.position.x = THREE.MathUtils.damp(camera.position.x, _targetCamPos.x, 4.5, delta);
+        camera.position.y = THREE.MathUtils.damp(camera.position.y, _targetCamPos.y, 4.5, delta);
+        camera.position.z = THREE.MathUtils.damp(camera.position.z, _targetCamPos.z, 4.5, delta);
+      }
+      camera.lookAt(_lookTarget);
+    }
+
+    function renderSingleFrame() {
+      if (disposed) return;
+      applyCameraFocus(0.016, true);
+      renderer.render(scene, camera);
+    }
+
+    triggerRenderRef.current = () => {
+      if (prefersReducedMotion) {
+        renderSingleFrame();
+      }
+    };
 
     function afterDraw(cb: () => void) {
       if (disposed) return;
@@ -1022,33 +1092,23 @@ export function BotanicalPaperCanvas({ focusMode, className = '' }: BotanicalPap
       frameId = window.setTimeout(poll, 5);
     }
 
+    function stopLoop() {
+      cancelAnimationFrame(frameId);
+      clearTimeout(frameId);
+      frameId = 0;
+    }
+
     function tick() {
-      if (disposed) return;
+      if (disposed || !isInViewport || !isTabVisible) {
+        frameId = 0;
+        return;
+      }
+
       const delta = Math.min(clock.getDelta(), 0.1);
       const elapsed = clock.getElapsedTime();
       const motionFactor = prefersReducedMotion ? 0 : 1;
 
-      const mode = focusModeRef.current;
-      const baseZ = isCompactViewport ? 8.8 : 7.8;
-
-      if (mode === 'documents') {
-        _targetCamPos.set(-0.1, 0.25, baseZ - 1.25);
-        _lookTarget.set(-0.05, 0.05, 0.1);
-      } else if (mode === 'insights') {
-        _targetCamPos.set(0.85, 0.4, baseZ - 1.1);
-        _lookTarget.set(0.35, 0.1, 0.25);
-      } else if (mode === 'botanical') {
-        _targetCamPos.set(-0.65, -0.25, baseZ - 0.75);
-        _lookTarget.set(-0.2, -0.05, 0);
-      } else {
-        _targetCamPos.set(0.25, 0.35, baseZ);
-        _lookTarget.set(0, 0, 0);
-      }
-
-      camera.position.x = THREE.MathUtils.damp(camera.position.x, _targetCamPos.x, 4.5, delta);
-      camera.position.y = THREE.MathUtils.damp(camera.position.y, _targetCamPos.y, 4.5, delta);
-      camera.position.z = THREE.MathUtils.damp(camera.position.z, _targetCamPos.z, 4.5, delta);
-      camera.lookAt(_lookTarget);
+      applyCameraFocus(delta, prefersReducedMotion);
 
       // Mouse-responsive parallax
       stageGroup.rotation.y = THREE.MathUtils.damp(
@@ -1084,6 +1144,11 @@ export function BotanicalPaperCanvas({ focusMode, className = '' }: BotanicalPap
 
       renderer.render(scene, camera);
 
+      if (prefersReducedMotion) {
+        frameId = 0;
+        return;
+      }
+
       if (isSoftwareGl) {
         afterDraw(tick);
       } else {
@@ -1091,13 +1156,52 @@ export function BotanicalPaperCanvas({ focusMode, className = '' }: BotanicalPap
       }
     }
 
-    tick();
+    function startOrResumeLoop() {
+      if (disposed || !isInViewport || !isTabVisible) return;
+      if (prefersReducedMotion) {
+        renderSingleFrame();
+        return;
+      }
+      if (!frameId) {
+        clock.getDelta();
+        tick();
+      }
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.some((entry) => entry.isIntersecting);
+        isInViewport = visible;
+        if (visible) {
+          startOrResumeLoop();
+        } else {
+          stopLoop();
+        }
+      },
+      { rootMargin: '120px 0px' }
+    );
+    observer.observe(container);
+
+    const handleVisibilityChange = () => {
+      isTabVisible = !document.hidden;
+      if (isTabVisible) {
+        startOrResumeLoop();
+      } else {
+        stopLoop();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    startOrResumeLoop();
 
     return () => {
       disposed = true;
-      cancelAnimationFrame(frameId);
-      clearTimeout(frameId);
+      triggerRenderRef.current = null;
+      stopLoop();
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       container.removeEventListener('pointermove', handlePointerMove);
+      container.removeEventListener('pointerleave', handlePointerLeave);
       window.removeEventListener('resize', handleResize);
 
       for (const item of disposables) {
@@ -1110,6 +1214,25 @@ export function BotanicalPaperCanvas({ focusMode, className = '' }: BotanicalPap
     };
   }, []);
 
+  if (webglFailed) {
+    return (
+      <div
+        className={`flex h-full w-full items-center justify-center p-6 ${className}`}
+        aria-label="Botanical PDF document composition"
+      >
+        <svg viewBox="0 0 280 280" className="h-64 w-64 drop-shadow-[0_24px_38px_rgba(4,24,18,0.45)]" fill="none">
+          <rect x="44" y="42" width="144" height="190" rx="16" transform="rotate(-10 44 42)" fill="#8CA98A" />
+          <rect x="64" y="34" width="144" height="190" rx="16" transform="rotate(-3 64 34)" fill="#E8CEAA" />
+          <rect x="78" y="28" width="144" height="190" rx="16" fill="#FAF6ED" />
+          <rect x="100" y="58" width="54" height="6" rx="3" fill="#064D3B" />
+          <rect x="100" y="78" width="96" height="5" rx="2.5" fill="#242722" fillOpacity="0.22" />
+          <rect x="100" y="92" width="82" height="5" rx="2.5" fill="#242722" fillOpacity="0.18" />
+          <path d="M100 176C100 144 122 122 156 120C152 152 130 172 100 176Z" fill="#8CA98A" fillOpacity="0.35" stroke="#064D3B" strokeWidth="1.6" />
+        </svg>
+      </div>
+    );
+  }
+
   return (
     <div
       ref={mountRef}
@@ -1118,3 +1241,5 @@ export function BotanicalPaperCanvas({ focusMode, className = '' }: BotanicalPap
     />
   );
 }
+
+export default BotanicalPaperCanvas;

@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion, MotionValue, useTransform } from 'motion/react';
+import { motion, MotionValue, useReducedMotion, useTransform } from 'motion/react';
 
 export type WorkflowStepId = 'upload' | 'process' | 'understand' | 'discover';
 
@@ -14,10 +14,14 @@ export function WorkflowIllustration3D({
   mouseX,
   mouseY,
 }: WorkflowIllustrationProps) {
+  const prefersReducedMotion = useReducedMotion();
   const backX = useTransform(mouseX, [-0.5, 0.5], [-5, 5]);
   const backY = useTransform(mouseY, [-0.5, 0.5], [-5, 5]);
   const frontX = useTransform(mouseX, [-0.5, 0.5], [8, -8]);
   const frontY = useTransform(mouseY, [-0.5, 0.5], [7, -7]);
+
+  const floatBack = prefersReducedMotion ? undefined : { y: [0, -5, 0] };
+  const floatFront = prefersReducedMotion ? undefined : { y: [0, -6, 0] };
 
   switch (id) {
     case 'upload':
@@ -29,7 +33,7 @@ export function WorkflowIllustration3D({
           />
           <motion.div
             style={{ x: backX, y: backY }}
-            animate={{ y: [0, -5, 0] }}
+            animate={floatBack}
             transition={{ duration: 4.6, repeat: Infinity, ease: 'easeInOut' }}
             className="absolute inset-0 flex items-center justify-center"
           >
@@ -64,7 +68,7 @@ export function WorkflowIllustration3D({
           {/* Elevated upward trajectory badge */}
           <motion.div
             style={{ x: frontX, y: frontY }}
-            animate={{ y: [0, -6, 0] }}
+            animate={floatFront}
             transition={{ duration: 3.6, delay: 0.2, repeat: Infinity, ease: 'easeInOut' }}
             className="absolute right-6 bottom-4"
           >
@@ -85,7 +89,7 @@ export function WorkflowIllustration3D({
           />
           <motion.div
             style={{ x: backX, y: backY }}
-            animate={{ y: [0, -4, 0] }}
+            animate={prefersReducedMotion ? undefined : { y: [0, -4, 0] }}
             transition={{ duration: 4.8, repeat: Infinity, ease: 'easeInOut' }}
             className="absolute inset-0 flex items-center justify-center"
           >
@@ -102,7 +106,7 @@ export function WorkflowIllustration3D({
           {/* Animated gentle scanning beam bar */}
           <motion.div
             style={{ x: frontX, y: frontY }}
-            animate={{ y: [-14, 14, -14] }}
+            animate={prefersReducedMotion ? undefined : { y: [-14, 14, -14] }}
             transition={{ duration: 3.8, repeat: Infinity, ease: 'easeInOut' }}
             className="absolute inset-x-10 top-1/2 -translate-y-1/2"
           >
@@ -120,7 +124,7 @@ export function WorkflowIllustration3D({
           />
           <motion.div
             style={{ x: backX, y: backY }}
-            animate={{ y: [0, -5, 0] }}
+            animate={floatBack}
             transition={{ duration: 5.0, repeat: Infinity, ease: 'easeInOut' }}
             className="absolute inset-0 flex items-center justify-center"
           >
@@ -143,7 +147,7 @@ export function WorkflowIllustration3D({
           {/* Subtle floating prompt bubble */}
           <motion.div
             style={{ x: frontX, y: frontY }}
-            animate={{ y: [0, -5, 0] }}
+            animate={floatBack}
             transition={{ duration: 3.9, delay: 0.3, repeat: Infinity, ease: 'easeInOut' }}
             className="absolute right-5 top-4"
           >
@@ -165,7 +169,7 @@ export function WorkflowIllustration3D({
           />
           <motion.div
             style={{ x: backX, y: backY }}
-            animate={{ y: [0, -5, 0] }}
+            animate={floatBack}
             transition={{ duration: 4.7, repeat: Infinity, ease: 'easeInOut' }}
             className="absolute inset-0 flex items-center justify-center"
           >
@@ -187,7 +191,7 @@ export function WorkflowIllustration3D({
           {/* Floating flashcard/insight accent */}
           <motion.div
             style={{ x: frontX, y: frontY }}
-            animate={{ y: [0, -6, 0] }}
+            animate={floatFront}
             transition={{ duration: 3.7, delay: 0.25, repeat: Infinity, ease: 'easeInOut' }}
             className="absolute left-5 bottom-4"
           >

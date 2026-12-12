@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useScroll, useSpring } from 'motion/react';
 import { ArrowRight, LogOut, Menu, X } from 'lucide-react';
 import { FolicLogo } from '../brand/FolicLogo';
 import { FOLIC_MOTION } from '../../design/tokens';
@@ -16,7 +16,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'features', label: 'Features', targetIds: ['features', 'capabilities'] },
   { id: 'how-it-works', label: 'How It Works', targetIds: ['how-it-works', 'workspace'] },
   { id: 'use-cases', label: 'Use Cases', targetIds: ['use-cases', 'library'] },
-  { id: 'about', label: 'About', targetIds: ['about', 'footer'] },
+  { id: 'about', label: 'About', targetIds: ['why-folic', 'about', 'footer'] },
 ];
 
 export function Navbar() {
@@ -26,6 +26,13 @@ export function Navbar() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<AuthModalMode>('signin');
   const [session, setSession] = useState<AuthSession | null>(null);
+
+  const { scrollYProgress } = useScroll();
+  const scrollScaleX = useSpring(scrollYProgress, {
+    stiffness: 220,
+    damping: 30,
+    restDelta: 0.001,
+  });
 
   useEffect(() => {
     const resolveTarget = (targetIds: string[]): HTMLElement | null => {
@@ -109,11 +116,14 @@ export function Navbar() {
         transition={{ duration: 0.5, ease: FOLIC_MOTION.easeEditorial }}
         className="sticky top-0 z-40 w-full border-b border-[#B5C9A5]/18 bg-[#07382E] text-[#F5F0E6] shadow-[0_12px_36px_-14px_rgba(7,56,46,0.55)]"
       >
-        {/* Minimal botanical hairline accent */}
-        <div
-          aria-hidden="true"
-          className="h-[2px] w-full bg-gradient-to-r from-[#07382E] via-[#B5C9A5]/45 to-[#B87954]/55"
-        />
+        {/* Minimal botanical hairline accent + scroll-linked progress */}
+        <div className="relative h-[2px] w-full bg-[#064D3B]" aria-hidden="true">
+          <div className="h-full w-full bg-gradient-to-r from-[#07382E] via-[#B5C9A5]/30 to-[#B87954]/35" />
+          <motion.div
+            style={{ scaleX: scrollScaleX }}
+            className="absolute inset-0 origin-left bg-gradient-to-r from-[#B5C9A5] via-[#E8CEAA] to-[#B87954]"
+          />
+        </div>
 
         <div className="mx-auto flex h-[74px] max-w-[1280px] items-center justify-between gap-8 px-6 md:px-10">
           {/* Zone 1: Custom Brand Logo */}
