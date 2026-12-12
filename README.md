@@ -1,287 +1,299 @@
-# 🌿 FOLIC — Knowledge, Beautifully Understood.
 
-\<p align="center">
-&#x20; \<img src="[https://readme-typing-svg.demolab.com?font=Space+Grotesk&weight=700&size=28&duration=3000&pause=1000&color=16A34A&center=true&vCenter=true&width=750&lines=Turn+Documents+Into+Knowledge.;Read+Smarter.+Learn+Faster.;Your+AI-Powered+Knowledge+Companion](https://readme-typing-svg.demolab.com?font=Space+Grotesk\&weight=700\&size=28\&duration=3000\&pause=1000\&color=16A34A\&center=true\&vCenter=true\&width=750\&lines=Turn+Documents+Into+Knowledge.;Read+Smarter.+Learn+Faster.;Your+AI-Powered+Knowledge+Companion)." alt="FOLIC animated introduction" />
-\</p>
 
-\<p align="center">
-&#x20; \<strong>Transform the way you read, understand, and interact with information.\</strong>
-\</p>
+\<div align="center">
 
-\<p align="center">
-&#x20; \<a href="[https://folic-three.vercel.app/](https://folic-three.vercel.app/)">
-&#x20;   \<img src="[https://img.shields.io/badge/🌐\_LIVE_WEBSITE-Visit_FOLIC-16A34A?style=for-the-badge](https://img.shields.io/badge/🌐_LIVE_WEBSITE-Visit_FOLIC-16A34A?style=for-the-badge)" alt="Live Website"/>
-&#x20; \</a>
-&#x20; \<img src="[https://img.shields.io/badge/AI-Powered-8B5CF6?style=for-the-badge](https://img.shields.io/badge/AI-Powered-8B5CF6?style=for-the-badge)"/>
-&#x20; \<img src="[https://img.shields.io/badge/Experience-Modern-0EA5E9?style=for-the-badge](https://img.shields.io/badge/Experience-Modern-0EA5E9?style=for-the-badge)"/>
-&#x20; \<img src="[https://img.shields.io/badge/Status-In_Development-orange?style=for-the-badge](https://img.shields.io/badge/Status-In_Development-orange?style=for-the-badge)"/>
-\</p>
+\<img src="[https://capsule-render.vercel.app/api?type=waving&height=230&color=0:052E16,35:166534,70:16A34A,100:86EFAC&text=FOLIC&fontSize=75&fontColor=FFFFFF&fontAlignY=40&animation=fadeIn&desc=KNOWLEDGE%20%7C%20BEAUTIFULLY%20UNDERSTOOD&descSize=17&descAlignY=62&descColor=DCFCE7](https://capsule-render.vercel.app/api?type=waving\&height=230\&color=0:052E16,35:166534,70:16A34A,100:86EFAC\&text=FOLIC\&fontSize=75\&fontColor=FFFFFF\&fontAlignY=40\&animation=fadeIn\&desc=KNOWLEDGE%20%7C%20BEAUTIFULLY%20UNDERSTOOD\&descSize=17\&descAlignY=62\&descColor=DCFCE7)" width="100%" alt="FOLIC animated header"/>
+
+\<br/>
+
+\<img src="[https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=600&size=20&duration=2800&pause=900&color=22C55E&center=true&vCenter=true&width=750&lines=READ+SMARTER.+LEARN+FASTER.;TURN+DOCUMENTS+INTO+KNOWLEDGE.;A+NEW+DIMENSION+OF+LEARNING.;SIMPLIFY+THE+WAY+YOU+UNDERSTAND](https://readme-typing-svg.demolab.com?font=JetBrains+Mono\&weight=600\&size=20\&duration=2800\&pause=900\&color=22C55E\&center=true\&vCenter=true\&width=750\&lines=READ+SMARTER.+LEARN+FASTER.;TURN+DOCUMENTS+INTO+KNOWLEDGE.;A+NEW+DIMENSION+OF+LEARNING.;SIMPLIFY+THE+WAY+YOU+UNDERSTAND)." alt="Animated FOLIC tagline"/>
+
+\<br/>\<br/>
+
+\<a href="[https://folic-three.vercel.app/](https://folic-three.vercel.app/)">
+\<img src="[https://img.shields.io/badge/EXPLORE_FOLIC-16A34A?style=for-the-badge&logo=vercel&logoColor=white](https://img.shields.io/badge/EXPLORE_FOLIC-16A34A?style=for-the-badge\&logo=vercel\&logoColor=white)" alt="Live Website"/>
+\</a>
+\<img src="[https://img.shields.io/badge/AI-INTELLIGENCE-14532D?style=for-the-badge](https://img.shields.io/badge/AI-INTELLIGENCE-14532D?style=for-the-badge)" alt="AI"/>
+\<img src="[https://img.shields.io/badge/DESIGN-PREMIUM-166534?style=for-the-badge](https://img.shields.io/badge/DESIGN-PREMIUM-166534?style=for-the-badge)" alt="Design"/>
+\<img src="[https://img.shields.io/badge/EXPERIENCE-NEXT_LEVEL-22C55E?style=for-the-badge](https://img.shields.io/badge/EXPERIENCE-NEXT_LEVEL-22C55E?style=for-the-badge)" alt="Experience"/>
+
+\<br/>\<br/>
+
+**An intelligent approach to understanding information.**
+
+*Upload. Understand. Explore. Learn.*
+
+\</div>
 
 ---
 
-## ✨ About FOLIC
+## 🌿 01 — INTRODUCING FOLIC
 
-**FOLIC** is an AI-powered document intelligence platform designed to make complex information easier to understand, organize, and explore.
+**FOLIC** is a modern document-intelligence and learning platform concept designed to make information easier to understand and explore.
 
-Built around the idea of simplifying knowledge, FOLIC aims to transform static documents into interactive learning experiences.
+It brings the idea of AI-assisted document interaction into a unified digital experience, helping users move beyond traditional reading and discover more meaningful ways to work with information.
 
-Whether you are a student studying academic material, a researcher exploring papers, an educator preparing learning resources, or a professional handling information, FOLIC brings intelligent document interaction into one unified experience.
+From academic documents to lengthy reading materials, FOLIC is designed around one central idea:
 
-Instead of spending hours manually reading lengthy documents, users can work with AI-assisted summaries, ask questions about their documents, discover important insights, and create learning resources.
+> **Knowledge should be accessible, understandable, and effortless to explore.**
 
-> **FOLIC — Less time searching. More time understanding.**
+\<div align="center">
 
-## 🌱 The Vision
+\<img src="[https://capsule-render.vercel.app/api?type=rect&color=0:052E16,100:166534&height=3&section=header](https://capsule-render.vercel.app/api?type=rect\&color=0:052E16,100:166534\&height=3\&section=header)" width="85%"/>
 
-Traditional documents contain valuable information, but extracting that information can be time-consuming.
+**THINK DIFFERENTLY. UNDERSTAND DEEPLY.**
 
-FOLIC aims to bridge the gap between reading and understanding through AI-powered document intelligence.
+\</div>
 
-| Traditional Approach             | FOLIC Approach                      |
-| -------------------------------- | ----------------------------------- |
-| Manually reading lengthy PDFs    | AI-assisted document summaries      |
-| Searching through multiple pages | Conversational document interaction |
-| Creating notes manually          | AI-assisted knowledge extraction    |
-| Preparing quizzes from scratch   | Automated quiz generation           |
-| Memorizing information           | Interactive learning resources      |
+## ✨ 02 — THE EXPERIENCE
 
-## 🚀 Core Features
+FOLIC is built around a document-first workflow and an intelligent learning experience.
 
-### 📄 1. Intelligent Document Upload
+| Experience               | Purpose                                              |
+| :----------------------- | :--------------------------------------------------- |
+| 📄 Document Intelligence | Work with document-based information                 |
+| 🧠 AI Assistance         | Explore information through AI-assisted interactions |
+| 📝 Smart Summaries       | Make lengthy content easier to review                |
+| 💬 Document Interaction  | Ask questions about document content                 |
+| 🎯 Learning Tools        | Explore quiz and flashcard-based learning            |
+| 🔍 Knowledge Discovery   | Identify important information and concepts          |
 
-Upload documents and turn them into searchable knowledge resources.
+*These describe the intended product experience. Refer to the deployed implementation for currently available functionality.*
 
-- PDF document support (intended core format).
-- Document processing workflow.
-- Organized document workspace.
-- Centralized access to uploaded resources.
+## 🚀 03 — FEATURE SHOWCASE
 
-### 🧠 2. AI-Powered Summarization
+\<div align="center">
 
-Convert lengthy documents into concise, understandable summaries.
+### 📄 INTELLIGENT DOCUMENT EXPERIENCE
 
-- Extract essential information.
-- Identify important concepts.
-- Simplify complex explanations.
-- Generate structured summaries.
-- Save time when reviewing documents.
+\</div>
 
-### 💬 3. Ask Your Documents
+Organize document-based information in a more accessible way.
 
-Interact with document content using natural-language questions.
+- Document upload experience.
+- Structured document processing.
+- Easier information discovery.
+- Centralized document interaction.
 
-- Ask questions about uploaded material.
-- Receive context-aware answers.
-- Explore specific concepts.
-- Find relevant information.
-- Support page-level references and citations in the planned retrieval workflow.
+### 🧠 AI-POWERED UNDERSTANDING
 
-### 🎯 4. AI Quiz Generation
+Make complex information easier to explore.
 
-Turn document content into interactive learning opportunities.
+- AI-assisted explanations.
+- Contextual information retrieval.
+- Intelligent content analysis.
+- Simplified knowledge discovery.
 
-- Generate questions from document material.
-- Create knowledge-check exercises.
-- Reinforce important concepts.
-- Support self-assessment.
+### 💬 INTERACTIVE DOCUMENT CHAT
 
-### 🗂️ 5. Smart Flashcards
+Explore information through natural-language questions.
 
-Make revision more interactive through AI-assisted flashcards.
+- Ask questions about document content.
+- Explore important concepts.
+- Receive AI-generated explanations.
+- Make document exploration interactive.
 
-- Extract important concepts.
-- Generate question-and-answer cards.
-- Support quick revision.
-- Make learning more organized.
+### 📝 SMART SUMMARIZATION
 
-### 🔍 6. Knowledge Extraction
+Turn lengthy reading materials into more manageable information.
 
-Identify meaningful information hidden inside lengthy documents.
-
-- Highlight important topics.
-- Extract key takeaways.
+- Identify key points.
 - Organize essential concepts.
-- Make information easier to revisit.
+- Create structured summaries.
+- Simplify revision.
 
-### 📚 7. Unified Knowledge Workspace
+### 🎯 INTELLIGENT LEARNING
 
-Bring document understanding and learning activities together.
+Transform document knowledge into learning opportunities.
 
-- Access document resources.
-- Review generated summaries.
-- Explore questions and answers.
-- Organize learning materials.
-
-*Feature descriptions represent the intended product capabilities; availability depends on the current implementation.*
+- AI-assisted quiz generation.
+- Concept-based questions.
+- Smart flashcard concepts.
+- Interactive revision experience.
 
 ---
 
-## ⚡ How FOLIC Works
+## ⚡ 04 — HOW FOLIC WORKS
 
-FOLIC follows a simple document-intelligence workflow.
+\<div align="center">
+
+**FROM DOCUMENT TO UNDERSTANDING**
+
+\</div>
 
 ```mermaid
 flowchart TD
-    A["📄 Upload Document"] --> B["⚙️ Document Processing"]
-    B --> C["🧠 AI Understanding"]
-    C --> D["🔍 Knowledge Extraction"]
-    D --> E["✨ Interactive Results"]
+    A(["📄 DOCUMENT INPUT"]) --> B["Document Processing"]
+    B --> C["Content Extraction"]
+    C --> D["AI Understanding"]
+    D --> E["Knowledge Discovery"]
 
-    E --> F["📝 Smart Summary"]
-    E --> G["💬 Ask Questions"]
-    E --> H["🎯 Generate Quizzes"]
-    E --> I["🗂️ Create Flashcards"]
+    E --> F["📝 Smart Summaries"]
+    E --> G["💬 Document Chat"]
+    E --> H["🎯 Learning Tools"]
+    E --> I["🔍 Key Insights"]
 
-    style A fill:#14532d,color:#fff
-    style C fill:#166534,color:#fff
-    style E fill:#15803d,color:#fff
+    F --> J(["✨ BETTER UNDERSTANDING"])
+    G --> J
+    H --> J
+    I --> J
+
+    style A fill:#14532D,color:#fff,stroke:#22C55E
+    style D fill:#166534,color:#fff,stroke:#86EFAC
+    style E fill:#15803D,color:#fff,stroke:#86EFAC
+    style J fill:#052E16,color:#fff,stroke:#22C55E
 ```
 
-**The experience:**
+### The workflow
 
-1. Upload a document.
-2. Process and extract its content.
-3. Let the AI interpret the material.
-4. Explore summaries, answers, and learning resources.
-5. Revisit important knowledge whenever needed.
+1. **Input:** Provide the document or learning material.
+2. **Processing:** Extract and prepare document information.
+3. **Understanding:** Apply the intended AI intelligence layer.
+4. **Discovery:** Explore information through different learning experiences.
+5. **Output:** Access organized knowledge and learning resources.
 
 ---
 
-## 🎨 Design Philosophy
+## 🎨 05 — THE VISUAL IDENTITY
 
-FOLIC is built around a modern, nature-inspired digital identity.
+FOLIC embraces a premium, modern, nature-inspired digital aesthetic.
 
-The design direction combines intelligent technology with a calm, premium visual experience.
+\<div align="center">
 
-- 🌿 Nature-inspired visual identity.
-- ✨ Modern interface design.
-- 🎬 Smooth transitions and micro-interactions.
-- 🧊 Contemporary visual elements.
+\<img src="[https://capsule-render.vercel.app/api?type=rect&height=100&color=0:052E16,25:14532D,50:16A34A,75:4ADE80,100\:BBF7D0&text=INTELLIGENCE%20MEETS%20SIMPLICITY&fontSize=20&fontColor=FFFFFF&animation=fadeIn](https://capsule-render.vercel.app/api?type=rect\&height=100\&color=0:052E16,25:14532D,50:16A34A,75:4ADE80,100\:BBF7D0\&text=INTELLIGENCE%20MEETS%20SIMPLICITY\&fontSize=20\&fontColor=FFFFFF\&animation=fadeIn)" width="100%" alt="FOLIC visual identity"/>
+
+\</div>
+
+**Design principles**
+
+- 🌿 Emerald-inspired identity.
+- 🧊 Modern glass-inspired visual language.
+- ✨ Clean and intuitive interfaces.
+- 🎬 Motion-focused interactions.
+- 🌌 Contemporary digital experience.
 - 📱 Responsive design philosophy.
-- 🧭 Intuitive navigation.
-- 🌙 A visually comfortable workspace.
+- 🎯 User-focused navigation.
 
-The goal is to make working with information feel effortless, engaging, and organized.
-
----
-
-## 🛠️ Technology Architecture
-
-The following is the proposed technology architecture for the FOLIC project.
-
-| Technology   | Purpose                              |
-| ------------ | ------------------------------------ |
-| React        | Frontend interface                   |
-| TypeScript   | Type-safe development                |
-| Tailwind CSS | Responsive styling                   |
-| Python       | Backend processing                   |
-| FastAPI      | Backend API framework                |
-| Gemini API   | AI-powered document intelligence     |
-| PyMuPDF      | PDF text extraction                  |
-| Supabase     | Authentication, database and storage |
-| Vercel       | Frontend deployment                  |
-| Render       | Proposed backend deployment          |
-
-**Note:** These technologies describe the planned architecture and should be updated to match the packages, services, and integrations actually enabled in the repository.
+The visual philosophy is simple: technology should feel powerful without feeling complicated.
 
 ---
 
-## 🧠 AI & Document Intelligence
+## 🧩 06 — SYSTEM WORKFLOW
 
-FOLIC's planned intelligence layer combines document processing with AI-powered retrieval.
+The intended system can be understood through these architectural layers:
 
-### Document Processing
+```mermaid
+flowchart TB
+    U["USER"] --> UI["FRONTEND INTERFACE"]
+    UI --> API["APPLICATION LOGIC"]
+    API --> DOC["DOCUMENT PROCESSING"]
+    DOC --> AI["AI INTELLIGENCE"]
+    AI --> R["RETRIEVAL / CONTEXT"]
+    R --> OUT["GENERATED RESULTS"]
 
-Extract readable content from uploaded PDF documents.
+    OUT --> SUM["Summaries"]
+    OUT --> CHAT["Document Answers"]
+    OUT --> QUIZ["Learning Resources"]
 
-### Contextual Understanding
+    style U fill:#14532D,color:#fff
+    style UI fill:#166534,color:#fff
+    style AI fill:#15803D,color:#fff
+    style OUT fill:#052E16,color:#fff
+```
 
-Prepare document content for AI-assisted interpretation.
-
-### Retrieval-Augmented Generation (RAG)
-
-Retrieve relevant document passages before generating answers.
-
-### Source References
-
-Provide relevant page references to help users verify information.
-
-### Generative Learning
-
-Transform document knowledge into summaries, quizzes, and flashcards.
-
----
-
-## 🎯 Who Is FOLIC For?
-
-| Audience             | Potential Use                                    |
-| -------------------- | ------------------------------------------------ |
-| 🎓 Students          | Study notes, revision and document understanding |
-| 🔬 Researchers       | Explore research papers and extract insights     |
-| 👨‍🏫 Educators      | Prepare summaries and learning resources         |
-| 💼 Professionals     | Understand reports and lengthy documents         |
-| 📖 Lifelong Learners | Explore unfamiliar subjects efficiently          |
+*Conceptual architecture, not a verified map of deployed backend services.*
 
 ---
 
-## 🔐 Security & Privacy
+## 🛠️ 07 — TECHNOLOGY STACK
 
-Document intelligence requires responsible information handling.
+The exact dependencies and integrations should be listed from the project's actual source code.
 
-The planned platform architecture emphasizes:
-
-- Secure authentication.
-- Controlled document access.
-- Protected storage.
-- Environment-based API configuration.
-- Responsible handling of uploaded information.
-
-Security capabilities should be documented according to the actual backend and storage configuration.
-
----
-
-## 📱 Platform Experience
-
-FOLIC aims to deliver a consistent experience across:
-
-- Desktop computers.
-- Laptops.
-- Tablets.
-- Mobile devices.
-
-Responsive layouts and accessible interactions are important parts of the design direction.
+| Layer               | Technology             |
+| :------------------ | :--------------------- |
+| Deployment          | Vercel                 |
+| Frontend            | Project implementation |
+| Styling             | Project implementation |
+| AI integration      | To be verified         |
+| Backend             | To be verified         |
+| Database            | To be verified         |
+| Authentication      | To be verified         |
+| Document processing | To be verified         |
 
 ---
 
-## 🔮 Future Roadmap
+## 🎯 08 — WHO CAN BENEFIT?
+
+| Users            | Application                       |
+| :--------------- | :-------------------------------- |
+| 🎓 Students      | Understanding academic material   |
+| 🔬 Researchers   | Exploring lengthy documents       |
+| 📚 Learners      | Organizing learning resources     |
+| 👨‍🏫 Educators  | Preparing learning material       |
+| 💼 Professionals | Exploring information efficiently |
+
+---
+
+## 🔐 09 — PRIVACY & SECURITY
+
+Responsible document handling is an important part of any document-intelligence platform.
+
+The project should maintain:
+
+- Secure configuration of API credentials.
+- Appropriate access controls.
+- Responsible document storage.
+- Validated file uploads.
+- Protected user information.
+- Environment-based secret management.
+
+*Actual security controls depend on the deployed implementation.*
+
+---
+
+## 🔮 10 — FUTURE DEVELOPMENT
 
 The following are potential development milestones.
 
-- [ ] Complete AI-powered document processing.
-- [ ] Integrate contextual document chat.
-- [ ] Implement source-linked answers.
-- [ ] Expand quiz-generation capabilities.
-- [ ] Introduce intelligent flashcards.
-- [ ] Add document organization and search.
-- [ ] Improve learning analytics.
-- [ ] Expand supported document formats.
-- [ ] Strengthen authentication and access control.
-- [ ] Optimize performance across devices.
+- [ ] Enhanced AI document understanding.
+- [ ] Advanced contextual document chat.
+- [ ] Source-linked answers.
+- [ ] Intelligent document search.
+- [ ] Improved summarization.
+- [ ] Advanced quiz generation.
+- [ ] Smart flashcard experience.
+- [ ] Document organization.
+- [ ] Improved mobile experience.
+- [ ] Expanded document format support.
 
 ---
 
-## 🌐 Explore FOLIC
+## 🌐 11 — EXPLORE THE PROJECT
 
-\<p align="center">   \<a href="[https://folic-three.vercel.app/](https://folic-three.vercel.app/)">     \<img src="[https://img.shields.io/badge/EXPLORE_FOLIC-16A34A?style=for-the-badge&logo=vercel&logoColor=white](https://img.shields.io/badge/EXPLORE_FOLIC-16A34A?style=for-the-badge\&logo=vercel\&logoColor=white)" alt="Explore FOLIC"/>   \</a> \</p>
+\<div align="center">
 
-\<p align="center">   \<strong>Knowledge should not be difficult to discover.\</strong>   \<br/>   \<em>Read Smarter. Understand Better. Grow Further.\</em> \</p>
+\<img src="[https://capsule-render.vercel.app/api?type=rect&height=150&color=0:052E16,50:166534,100:22C55E&text=YOUR%20KNOWLEDGE.%20YOUR%20SPACE.&fontSize=23&fontColor=FFFFFF&animation=fadeIn](https://capsule-render.vercel.app/api?type=rect\&height=150\&color=0:052E16,50:166534,100:22C55E\&text=YOUR%20KNOWLEDGE.%20YOUR%20SPACE.\&fontSize=23\&fontColor=FFFFFF\&animation=fadeIn)" width="100%" alt="Explore FOLIC"/>
+
+\<br/>\<br/>
+
+\<a href="[https://folic-three.vercel.app/](https://folic-three.vercel.app/)"> \<img src="[https://img.shields.io/badge/🌿\_VISIT_FOLIC-16A34A?style=for-the-badge&logo=vercel&logoColor=white](https://img.shields.io/badge/🌿_VISIT_FOLIC-16A34A?style=for-the-badge\&logo=vercel\&logoColor=white)" alt="Visit FOLIC"/> \</a>
+
+\<br/>\<br/>
+
+**KNOWLEDGE, BEAUTIFULLY UNDERSTOOD.**
+
+*Read Smarter. Understand Better. Grow Further.*
+
+\</div>
 
 ---
 
-\<p align="center">
-&#x20; \<img src="[https://capsule-render.vercel.app/api?type=waving&color=0:14532d,50:16a34a,100:86efac&height=120&section=footer](https://capsule-render.vercel.app/api?type=waving\&color=0:14532d,50:16a34a,100:86efac\&height=120\&section=footer)" width="100%" alt="Green animated-style footer"/>
-\</p>
+\<div align="center">
 
-\<p align="center">
-&#x20; \<strong>FOLIC\</strong> · Knowledge, Beautifully Understood. 🌿
-\</p>
+\<img src="[https://capsule-render.vercel.app/api?type=waving&color=0:86EFAC,45:16A34A,100:052E16&height=130&section=footer](https://capsule-render.vercel.app/api?type=waving\&color=0:86EFAC,45:16A34A,100:052E16\&height=130\&section=footer)" width="100%" alt="Animated FOLIC footer"/>
+
+**FOLIC** 🌿
+
+*An idea built around making knowledge easier to understand.*
+
+\</div>
