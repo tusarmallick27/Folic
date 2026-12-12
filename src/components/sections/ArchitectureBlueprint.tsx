@@ -88,8 +88,7 @@ export function ArchitectureBlueprint() {
           <div className="divide-y divide-[#242722]/12">
             {LANDING_SECTION_BLUEPRINT.map((section) => {
               const isExpanded = expandedId === section.id;
-              const anchorId =
-                section.id === 'workspace' || section.id === 'library' ? section.id : undefined;
+              const anchorId = section.id === 'library' ? section.id : undefined;
 
               return (
                 <motion.article

@@ -4,6 +4,7 @@ import { HeroFoundation } from './components/sections/HeroFoundation';
 import { IntelligencePanel } from './components/sections/IntelligencePanel';
 import { CapabilityCardsSection } from './components/sections/CapabilityCardsSection';
 import { HowItWorksSection } from './components/sections/HowItWorksSection';
+import { WorkspaceSection } from './components/workspace/WorkspaceSection';
 import { ArchitectureBlueprint } from './components/sections/ArchitectureBlueprint';
 import { Footer } from './components/layout/Footer';
 
@@ -16,6 +17,7 @@ export default function App() {
         <IntelligencePanel />
         <CapabilityCardsSection />
         <HowItWorksSection />
+        <WorkspaceSection />
         <ArchitectureBlueprint />
       </main>
       <Footer />
