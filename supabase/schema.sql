@@ -202,7 +202,13 @@ CREATE POLICY "Users can insert their own chat messages"
   ON public.folic_chat_messages
   FOR INSERT
   TO authenticated
-  WITH CHECK (auth.uid() = user_id);
+  WITH CHECK (
+    auth.uid() = user_id
+    AND EXISTS (
+      SELECT 1 FROM public.folic_documents d
+      WHERE d.id = document_id AND d.user_id = auth.uid()
+    )
+  );
 
 DROP POLICY IF EXISTS "Users can delete their own chat messages" ON public.folic_chat_messages;
 CREATE POLICY "Users can delete their own chat messages"
@@ -242,7 +248,13 @@ CREATE POLICY "Users can insert their own study artifacts"
   ON public.folic_study_artifacts
   FOR INSERT
   TO authenticated
-  WITH CHECK (auth.uid() = user_id);
+  WITH CHECK (
+    auth.uid() = user_id
+    AND EXISTS (
+      SELECT 1 FROM public.folic_documents d
+      WHERE d.id = document_id AND d.user_id = auth.uid()
+    )
+  );
 
 DROP POLICY IF EXISTS "Users can update their own study artifacts" ON public.folic_study_artifacts;
 CREATE POLICY "Users can update their own study artifacts"
@@ -250,7 +262,13 @@ CREATE POLICY "Users can update their own study artifacts"
   FOR UPDATE
   TO authenticated
   USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
+  WITH CHECK (
+    auth.uid() = user_id
+    AND EXISTS (
+      SELECT 1 FROM public.folic_documents d
+      WHERE d.id = document_id AND d.user_id = auth.uid()
+    )
+  );
 
 DROP POLICY IF EXISTS "Users can delete their own study artifacts" ON public.folic_study_artifacts;
 CREATE POLICY "Users can delete their own study artifacts"

@@ -50,6 +50,16 @@ interface WorkspaceSectionProps {
   isDedicatedDashboard?: boolean;
 }
 
+async function parseApiJson<T>(res: Response): Promise<T & { error?: string }> {
+  const raw = await res.text();
+  if (!raw) return {} as T & { error?: string };
+  try {
+    return JSON.parse(raw) as T & { error?: string };
+  } catch {
+    return { error: raw.slice(0, 200) } as T & { error?: string };
+  }
+}
+
 export function WorkspaceSection({ isDedicatedDashboard = false }: WorkspaceSectionProps) {
   const {
     user,
@@ -275,11 +285,10 @@ export function WorkspaceSection({ isDedicatedDashboard = false }: WorkspaceSect
             pdfBase64: newDoc.pdfBase64,
           }),
         });
-        const data = (await res.json()) as {
+        const data = await parseApiJson<{
           overview?: string;
           suggestedQuestions?: string[];
-          error?: string;
-        };
+        }>(res);
 
         if (!res.ok) {
           throw new Error(data.error || 'Could not analyze PDF with AI.');
@@ -452,12 +461,11 @@ export function WorkspaceSection({ isDedicatedDashboard = false }: WorkspaceSect
           language: selectedLanguage,
         }),
       });
-      const data = (await res.json()) as {
+      const data = await parseApiJson<{
         answer?: string;
         citations?: Array<{ pageNumber: number; excerpt: string }>;
         followUpQuestions?: string[];
-        error?: string;
-      };
+      }>(res);
 
       if (!res.ok) {
         throw new Error(data.error || 'Failed to generate AI response.');
@@ -524,11 +532,10 @@ export function WorkspaceSection({ isDedicatedDashboard = false }: WorkspaceSect
           language: selectedLanguage,
         }),
       });
-      const data = (await res.json()) as {
+      const data = await parseApiJson<{
         action?: QuickActionKind;
         result?: unknown;
-        error?: string;
-      };
+      }>(res);
 
       if (!res.ok) {
         throw new Error(data.error || 'Could not complete quick action.');

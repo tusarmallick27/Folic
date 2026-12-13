@@ -29,6 +29,7 @@ export type AuthModalMode =
 export type AppRoute =
   | '/'
   | '/login'
+  | '/signup'
   | '/dashboard'
   | '/reset-password'
   | '/auth/callback';
@@ -85,9 +86,14 @@ function normalizeRoute(pathname: string): AppRoute {
   const clean = pathname.replace(/\/+$/, '') || '/';
   if (clean === '/dashboard') return '/dashboard';
   if (clean === '/login') return '/login';
+  if (clean === '/signup') return '/signup';
   if (clean === '/reset-password') return '/reset-password';
   if (clean === '/auth/callback') return '/auth/callback';
   return '/';
+}
+
+function getAuthRedirectUrl(path: '/auth/callback' | '/reset-password'): string {
+  return `${window.location.origin}${path}`;
 }
 
 function mapSupabaseAuthError(err: unknown): string {
@@ -277,6 +283,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (nextRoute === '/login' && !user) {
         setAuthModalMode('signin');
         setAuthModalOpen(true);
+      } else if (nextRoute === '/signup' && !user) {
+        setAuthModalMode('signup');
+        setAuthModalOpen(true);
       } else if (nextRoute === '/reset-password') {
         setAuthModalMode('reset');
         setAuthModalOpen(true);
@@ -313,6 +322,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           if (pathRoute === '/login') {
             setAuthModalMode('signin');
             setAuthModalOpen(true);
+          } else if (pathRoute === '/signup') {
+            setAuthModalMode('signup');
+            setAuthModalOpen(true);
           }
           return;
         }
@@ -336,7 +348,44 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }
         }
 
-        // If PKCE code is in URL and session isn't hydrated yet, getSession awaits URL exchange
+        // Attach listener before getSession so no PKCE / recovery event is ever missed
+        const {
+          data: { subscription },
+        } = client.auth.onAuthStateChange((event, nextSession) => {
+          if (!mounted) return;
+
+          setSession(nextSession);
+          setUser(nextSession?.user ?? null);
+
+          if (event === 'PASSWORD_RECOVERY') {
+            setIsPasswordRecovery(true);
+            setAuthModalMode('reset');
+            setAuthModalOpen(true);
+            navigateToRoute('/reset-password', { replace: true });
+          }
+
+          if (nextSession?.user) {
+            loadUserProfile(nextSession.user).catch(() => {});
+            const currentPath = normalizeRoute(window.location.pathname);
+            if (
+              event === 'SIGNED_IN' &&
+              (currentPath === '/auth/callback' ||
+                currentPath === '/login' ||
+                currentPath === '/signup')
+            ) {
+              setAuthModalOpen(false);
+              navigateToRoute('/dashboard', { replace: true });
+            }
+          } else {
+            setProfile(null);
+          }
+
+          setAuthLoading(false);
+        });
+
+        unsubscribe = () => subscription.unsubscribe();
+
+        // getSession awaits any in-flight PKCE ?code= exchange initiated during client creation
         const {
           data: { session: initialSession },
           error,
@@ -366,51 +415,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             setAuthModalMode('signin');
             setAuthModalOpen(true);
           }
-        } else if (pathRoute === '/login') {
+        } else if (pathRoute === '/login' || pathRoute === '/signup') {
           if (initialSession?.user) {
             navigateToRoute('/dashboard', { replace: true });
           } else {
-            setAuthModalMode('signin');
+            setAuthModalMode(pathRoute === '/signup' ? 'signup' : 'signin');
             setAuthModalOpen(true);
           }
         } else if (pathRoute === '/reset-password') {
           setAuthModalMode('reset');
           setAuthModalOpen(true);
         }
-
-        const {
-          data: { subscription },
-        } = client.auth.onAuthStateChange((event, nextSession) => {
-          if (!mounted) return;
-
-          setSession(nextSession);
-          setUser(nextSession?.user ?? null);
-
-          if (event === 'PASSWORD_RECOVERY') {
-            setIsPasswordRecovery(true);
-            setAuthModalMode('reset');
-            setAuthModalOpen(true);
-            navigateToRoute('/reset-password', { replace: true });
-          }
-
-          if (nextSession?.user) {
-            loadUserProfile(nextSession.user).catch(() => {});
-            const currentPath = normalizeRoute(window.location.pathname);
-            if (
-              event === 'SIGNED_IN' &&
-              (currentPath === '/auth/callback' || currentPath === '/login')
-            ) {
-              setAuthModalOpen(false);
-              navigateToRoute('/dashboard', { replace: true });
-            }
-          } else {
-            setProfile(null);
-          }
-
-          setAuthLoading(false);
-        });
-
-        unsubscribe = () => subscription.unsubscribe();
       } finally {
         if (mounted) {
           setAuthLoading(false);
@@ -438,7 +453,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const closeAuthModal = useCallback(() => {
     setAuthModalOpen(false);
     setPendingPostAuthRoute(null);
-    if (window.location.pathname === '/login') {
+    const currentPath = normalizeRoute(window.location.pathname);
+    if (currentPath === '/login' || currentPath === '/signup') {
       navigateToRoute('/', { replace: true });
     }
   }, [navigateToRoute]);
@@ -485,7 +501,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         email: trimmedEmail,
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
+          emailRedirectTo: getAuthRedirectUrl('/auth/callback'),
           data: {
             full_name: trimmedName,
           },
@@ -531,7 +547,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       type: 'signup',
       email: email.trim(),
       options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
+        emailRedirectTo: getAuthRedirectUrl('/auth/callback'),
       },
     });
     if (error) {
@@ -554,7 +570,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const { error } = await client.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
+        redirectTo: getAuthRedirectUrl('/auth/callback'),
         queryParams: {
           access_type: 'offline',
           prompt: 'select_account',
@@ -572,7 +588,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       throw new Error(getSupabaseConfigMessage() ?? 'Supabase is not configured.');
     }
     const { error } = await client.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/reset-password`,
+      redirectTo: getAuthRedirectUrl('/reset-password'),
     });
     if (error) {
       throw new Error(mapSupabaseAuthError(error));
