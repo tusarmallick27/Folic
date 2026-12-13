@@ -11,6 +11,9 @@ export interface ResolvedSupabaseConfig {
   anonKey: string;
   urlSource: string | null;
   keySource: string | null;
+  hasUrl: boolean;
+  hasKey: boolean;
+  diagnosticMessage: string | null;
   isConfigured: boolean;
   hasServiceRoleKey: boolean;
   hasDatabaseUrl: boolean;
@@ -72,20 +75,20 @@ function isValidPublicSupabaseKey(value: string): boolean {
 
 export function resolveServerSupabaseConfig(): ResolvedSupabaseConfig {
   const urlCandidates = [
-    'VITE_SUPABASE_URL',
     'SUPABASE_URL',
+    'VITE_SUPABASE_URL',
     'NEXT_PUBLIC_SUPABASE_URL',
     'PUBLIC_SUPABASE_URL',
     'REACT_APP_SUPABASE_URL',
   ] as const;
 
   const keyCandidates = [
-    'VITE_SUPABASE_ANON_KEY',
-    'VITE_SUPABASE_PUBLISHABLE_KEY',
-    'VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY',
     'SUPABASE_ANON_KEY',
     'SUPABASE_PUBLISHABLE_KEY',
     'SUPABASE_PUBLISHABLE_DEFAULT_KEY',
+    'VITE_SUPABASE_ANON_KEY',
+    'VITE_SUPABASE_PUBLISHABLE_KEY',
+    'VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY',
     'NEXT_PUBLIC_SUPABASE_ANON_KEY',
     'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
     'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY',
@@ -95,19 +98,29 @@ export function resolveServerSupabaseConfig(): ResolvedSupabaseConfig {
 
   let url = '';
   let urlSource: string | null = null;
+  let invalidUrlDetected = false;
   for (const name of urlCandidates) {
     const candidate = (process.env[name] || '').trim();
+    if (!candidate) continue;
     if (isValidSupabaseHttpUrl(candidate)) {
       url = candidate.replace(/\/+$/, '');
       urlSource = name;
       break;
+    } else if (!candidate.includes('YOUR_PROJECT_REF')) {
+      invalidUrlDetected = true;
     }
   }
 
   let anonKey = '';
   let keySource: string | null = null;
+  let secretKeyInPublicSlot = false;
   for (const name of keyCandidates) {
     const candidate = (process.env[name] || '').trim();
+    if (!candidate) continue;
+    if (isServiceRoleOrSecretKey(candidate)) {
+      secretKeyInPublicSlot = true;
+      continue;
+    }
     if (isValidPublicSupabaseKey(candidate)) {
       anonKey = candidate;
       keySource = name;
@@ -131,12 +144,38 @@ export function resolveServerSupabaseConfig(): ResolvedSupabaseConfig {
     .filter((k) => /SUPA|DATABASE_URL|POSTGRES_URL/i.test(k) && Boolean((process.env[k] || '').trim()))
     .sort();
 
+  const hasUrl = Boolean(url);
+  const hasKey = Boolean(anonKey);
+  const isConfigured = hasUrl && hasKey;
+
+  let diagnosticMessage: string | null = null;
+  if (!isConfigured) {
+    if (secretKeyInPublicSlot) {
+      diagnosticMessage =
+        'A Supabase secret/service_role key was found in a public key variable. Replace it with your public anon or publishable key (VITE_SUPABASE_ANON_KEY / SUPABASE_ANON_KEY / SUPABASE_PUBLISHABLE_KEY).';
+    } else if (!hasUrl && !hasKey) {
+      diagnosticMessage = invalidUrlDetected
+        ? 'Supabase URL is invalid and the public key is missing. Configure VITE_SUPABASE_URL / SUPABASE_URL (https://<project-ref>.supabase.co) and VITE_SUPABASE_ANON_KEY / SUPABASE_ANON_KEY (or SUPABASE_PUBLISHABLE_KEY).'
+        : 'Supabase environment variables are missing. Configure VITE_SUPABASE_URL + VITE_SUPABASE_ANON_KEY (frontend) and SUPABASE_URL + SUPABASE_ANON_KEY or SUPABASE_PUBLISHABLE_KEY (backend), then redeploy.';
+    } else if (!hasUrl) {
+      diagnosticMessage = invalidUrlDetected
+        ? 'The configured Supabase URL is invalid. Set VITE_SUPABASE_URL / SUPABASE_URL to your https://<project-ref>.supabase.co URL.'
+        : 'Supabase Project URL is missing. Set VITE_SUPABASE_URL and SUPABASE_URL to your https://<project-ref>.supabase.co URL.';
+    } else if (!hasKey) {
+      diagnosticMessage =
+        'Supabase public key is missing. Set VITE_SUPABASE_ANON_KEY and SUPABASE_ANON_KEY (or SUPABASE_PUBLISHABLE_KEY) in your environment variables.';
+    }
+  }
+
   return {
     url,
     anonKey,
     urlSource,
     keySource,
-    isConfigured: Boolean(url && anonKey),
+    hasUrl,
+    hasKey,
+    diagnosticMessage,
+    isConfigured,
     hasServiceRoleKey: serviceRoleKey.length >= 20,
     hasDatabaseUrl: databaseUrl.startsWith('postgres'),
     detectedEnvNames,

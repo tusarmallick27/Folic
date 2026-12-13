@@ -46,6 +46,7 @@ export function NavAuthModal() {
     authModalMode,
     closeAuthModal,
     navigateToRoute,
+    authLoading,
     isConfigured,
     configMessage,
     projectStatus,
@@ -294,15 +295,26 @@ export function NavAuthModal() {
             </div>
 
             <div className="p-6">
-              {/* Unconfigured Supabase notice */}
-              {!isConfigured && configMessage && (
+              {/* Loading or Unconfigured Supabase notice */}
+              {!isConfigured && authLoading ? (
                 <div
                   role="status"
-                  className="mb-5 flex items-start gap-2.5 rounded-xl border border-[#985A40]/35 bg-[#E8CEAA]/45 p-3.5 text-xs leading-relaxed text-[#242722]"
+                  className="mb-5 flex items-center gap-2.5 rounded-xl border border-[#064D3B]/20 bg-[#E8CEAA]/35 p-3.5 text-xs text-[#242722]"
                 >
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#985A40]" />
-                  <span>{configMessage}</span>
+                  <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#064D3B]" />
+                  <span>Connecting to FOLIC authentication service...</span>
                 </div>
+              ) : (
+                !isConfigured &&
+                configMessage && (
+                  <div
+                    role="status"
+                    className="mb-5 flex items-start gap-2.5 rounded-xl border border-[#985A40]/35 bg-[#E8CEAA]/45 p-3.5 text-xs leading-relaxed text-[#242722]"
+                  >
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#985A40]" />
+                    <span>{configMessage}</span>
+                  </div>
+                )
               )}
 
               {/* Segmented Mode Switch for Sign In / Sign Up */}

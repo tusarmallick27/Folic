@@ -446,6 +446,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setAuthModalMode(mode);
       setPendingPostAuthRoute(postAuthRoute);
       setAuthModalOpen(true);
+
+      if (!getIsSupabaseConfigured()) {
+        ensureSupabaseClient()
+          .then((bootstrap) => {
+            setIsConfigured(bootstrap.configured);
+            setConfigMessage(bootstrap.configMessage);
+            if (bootstrap.configured) {
+              fetchSupabaseProjectStatus()
+                .then((status) => {
+                  if (status) setProjectStatus(status);
+                })
+                .catch(() => {});
+            }
+          })
+          .catch(() => {});
+      }
     },
     []
   );

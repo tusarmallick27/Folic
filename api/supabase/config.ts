@@ -12,6 +12,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     200,
     {
       configured: cfg.isConfigured,
+      hasUrl: cfg.hasUrl,
+      hasKey: cfg.hasKey,
+      diagnosticMessage: cfg.diagnosticMessage,
       url: cfg.isConfigured ? cfg.url : null,
       anonKey: cfg.isConfigured ? cfg.anonKey : null,
       urlSource: cfg.urlSource,

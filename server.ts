@@ -47,6 +47,9 @@ async function createAppServer() {
     res.setHeader('Cache-Control', 'no-store');
     res.json({
       configured: cfg.isConfigured,
+      hasUrl: cfg.hasUrl,
+      hasKey: cfg.hasKey,
+      diagnosticMessage: cfg.diagnosticMessage,
       url: cfg.isConfigured ? cfg.url : null,
       anonKey: cfg.isConfigured ? cfg.anonKey : null,
       urlSource: cfg.urlSource,
