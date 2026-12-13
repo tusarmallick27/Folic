@@ -8,11 +8,16 @@ import React, {
 } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import {
-  isSupabaseConfigured,
+  ensureSupabaseClient,
+  getIsSupabaseConfigured,
+  getSupabaseClient,
+  getSupabaseConfigMessage,
   sanitizeAvatarUrl,
-  supabase,
-  supabaseConfigMessage,
 } from '../lib/supabase';
+import {
+  fetchSupabaseProjectStatus,
+  type SupabaseProjectStatus,
+} from '../services/folicRepository';
 import type { SupportedLanguage, UserProfile } from '../types/folic';
 
 export type AuthModalMode =
@@ -52,6 +57,8 @@ interface AuthContextValue {
   authLoading: boolean;
   isConfigured: boolean;
   configMessage: string | null;
+  projectStatus: SupabaseProjectStatus | null;
+  refreshProjectStatus: () => Promise<void>;
   isPasswordRecovery: boolean;
   oauthError: string | null;
   clearOauthError: () => void;
@@ -101,7 +108,7 @@ function mapSupabaseAuthError(err: unknown): string {
     return 'Too many authentication attempts. Please wait a moment and try again.';
   }
   if (/provider is not enabled|unsupported provider/i.test(raw)) {
-    return 'Google sign-in is not enabled yet in the connected Supabase project settings.';
+    return 'Google sign-in is disabled in your Supabase project. Enable Google under Authentication -> Providers in your Supabase Dashboard and add the callback URL.';
   }
   return raw;
 }
@@ -141,7 +148,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [authLoading, setAuthLoading] = useState<boolean>(isSupabaseConfigured);
+  const [authLoading, setAuthLoading] = useState<boolean>(true);
+  const [isConfigured, setIsConfigured] = useState<boolean>(getIsSupabaseConfigured);
+  const [configMessage, setConfigMessage] = useState<string | null>(getSupabaseConfigMessage);
+  const [projectStatus, setProjectStatus] = useState<SupabaseProjectStatus | null>(null);
   const [isPasswordRecovery, setIsPasswordRecovery] = useState<boolean>(false);
   const [oauthError, setOauthError] = useState<string | null>(null);
   const [currentRoute, setCurrentRoute] = useState<AppRoute>(() =>
@@ -154,7 +164,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const navigateToRoute = useCallback(
     (route: AppRoute, options?: { replace?: boolean }) => {
       setCurrentRoute(route);
-      if (window.location.pathname !== route || window.location.search) {
+      if (window.location.pathname !== route || window.location.search || window.location.hash) {
         if (options?.replace) {
           window.history.replaceState({}, '', route);
         } else {
@@ -166,6 +176,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const el = document.getElementById('workspace');
           if (el) {
             el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          } else {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
           }
         });
       }
@@ -173,21 +185,63 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const refreshProjectStatus = useCallback(async () => {
+    const status = await fetchSupabaseProjectStatus();
+    if (status) {
+      setProjectStatus(status);
+    }
+  }, []);
+
   const loadUserProfile = useCallback(async (authUser: User) => {
     const fallback = deriveFallbackProfile(authUser);
-    if (!supabase) {
+    const client = getSupabaseClient();
+    if (!client) {
       setProfile(fallback);
       return;
     }
 
     try {
-      const { data, error } = await supabase
+      const { data, error } = await client
         .from('profiles')
         .select('id, full_name, email, avatar_url, preferred_language, created_at, updated_at')
         .eq('id', authUser.id)
         .maybeSingle();
 
-      if (error || !data) {
+      if (error) {
+        setProfile(fallback);
+        return;
+      }
+
+      if (!data) {
+        // Ensure a matching row exists in public.profiles for authenticated users
+        const { data: inserted } = await client
+          .from('profiles')
+          .upsert(
+            {
+              id: authUser.id,
+              full_name: fallback.fullName,
+              email: fallback.email,
+              avatar_url: fallback.avatarUrl,
+              preferred_language: fallback.preferredLanguage,
+            },
+            { onConflict: 'id' }
+          )
+          .select('id, full_name, email, avatar_url, preferred_language, created_at, updated_at')
+          .maybeSingle();
+
+        if (inserted) {
+          setProfile({
+            id: inserted.id,
+            fullName: inserted.full_name || fallback.fullName,
+            email: inserted.email || fallback.email,
+            avatarUrl: sanitizeAvatarUrl(inserted.avatar_url) ?? fallback.avatarUrl,
+            preferredLanguage: fallback.preferredLanguage,
+            createdAt: inserted.created_at,
+            updatedAt: inserted.updated_at,
+          });
+          return;
+        }
+
         setProfile(fallback);
         return;
       }
@@ -218,35 +272,63 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const onPopState = () => {
-      setCurrentRoute(normalizeRoute(window.location.pathname));
+      const nextRoute = normalizeRoute(window.location.pathname);
+      setCurrentRoute(nextRoute);
+      if (nextRoute === '/login' && !user) {
+        setAuthModalMode('signin');
+        setAuthModalOpen(true);
+      } else if (nextRoute === '/reset-password') {
+        setAuthModalMode('reset');
+        setAuthModalOpen(true);
+      }
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+  }, [user]);
 
-  // Initialize Supabase session, handle OAuth/recovery URLs, and listen for auth events
+  // Bootstrap Supabase client (build-time or runtime secrets), restore session, and subscribe
   useEffect(() => {
-    if (!supabase) {
-      setAuthLoading(false);
-      return;
-    }
-
     let mounted = true;
-    const client = supabase;
+    let unsubscribe: (() => void) | null = null;
 
     const initAuth = async () => {
       try {
+        const bootstrap = await ensureSupabaseClient();
+        if (!mounted) return;
+
+        setIsConfigured(bootstrap.configured);
+        setConfigMessage(bootstrap.configMessage);
+
+        fetchSupabaseProjectStatus()
+          .then((status) => {
+            if (mounted && status) {
+              setProjectStatus(status);
+            }
+          })
+          .catch(() => {});
+
+        const client = bootstrap.client;
+        if (!client) {
+          const pathRoute = normalizeRoute(window.location.pathname);
+          if (pathRoute === '/login') {
+            setAuthModalMode('signin');
+            setAuthModalOpen(true);
+          }
+          return;
+        }
+
         const url = new URL(window.location.href);
         const errorDesc =
           url.searchParams.get('error_description') || url.searchParams.get('error');
-        if (errorDesc) {
-          if (mounted) {
-            setOauthError(decodeURIComponent(errorDesc.replace(/\+/g, ' ')));
-          }
+        if (errorDesc && mounted) {
+          setOauthError(decodeURIComponent(errorDesc.replace(/\+/g, ' ')));
         }
 
         const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
-        if (hashParams.get('type') === 'recovery' || normalizeRoute(url.pathname) === '/reset-password') {
+        if (
+          hashParams.get('type') === 'recovery' ||
+          normalizeRoute(url.pathname) === '/reset-password'
+        ) {
           if (hashParams.get('type') === 'recovery' && mounted) {
             setIsPasswordRecovery(true);
             setAuthModalMode('reset');
@@ -254,6 +336,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }
         }
 
+        // If PKCE code is in URL and session isn't hydrated yet, getSession awaits URL exchange
         const {
           data: { session: initialSession },
           error,
@@ -294,6 +377,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setAuthModalMode('reset');
           setAuthModalOpen(true);
         }
+
+        const {
+          data: { subscription },
+        } = client.auth.onAuthStateChange((event, nextSession) => {
+          if (!mounted) return;
+
+          setSession(nextSession);
+          setUser(nextSession?.user ?? null);
+
+          if (event === 'PASSWORD_RECOVERY') {
+            setIsPasswordRecovery(true);
+            setAuthModalMode('reset');
+            setAuthModalOpen(true);
+            navigateToRoute('/reset-password', { replace: true });
+          }
+
+          if (nextSession?.user) {
+            loadUserProfile(nextSession.user).catch(() => {});
+            const currentPath = normalizeRoute(window.location.pathname);
+            if (
+              event === 'SIGNED_IN' &&
+              (currentPath === '/auth/callback' || currentPath === '/login')
+            ) {
+              setAuthModalOpen(false);
+              navigateToRoute('/dashboard', { replace: true });
+            }
+          } else {
+            setProfile(null);
+          }
+
+          setAuthLoading(false);
+        });
+
+        unsubscribe = () => subscription.unsubscribe();
       } finally {
         if (mounted) {
           setAuthLoading(false);
@@ -303,36 +420,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     initAuth();
 
-    const {
-      data: { subscription },
-    } = client.auth.onAuthStateChange((event, nextSession) => {
-      if (!mounted) return;
-
-      setSession(nextSession);
-      setUser(nextSession?.user ?? null);
-
-      if (event === 'PASSWORD_RECOVERY') {
-        setIsPasswordRecovery(true);
-        setAuthModalMode('reset');
-        setAuthModalOpen(true);
-        navigateToRoute('/reset-password', { replace: true });
-      }
-
-      if (nextSession?.user) {
-        loadUserProfile(nextSession.user).catch(() => {});
-        if (event === 'SIGNED_IN' && window.location.pathname === '/auth/callback') {
-          navigateToRoute('/dashboard', { replace: true });
-        }
-      } else {
-        setProfile(null);
-      }
-
-      setAuthLoading(false);
-    });
-
     return () => {
       mounted = false;
-      subscription.unsubscribe();
+      unsubscribe?.();
     };
   }, [loadUserProfile, navigateToRoute]);
 
@@ -355,11 +445,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signInWithEmail = useCallback(
     async (email: string, password: string) => {
-      if (!supabase) {
-        throw new Error(supabaseConfigMessage ?? 'Supabase is not configured.');
+      const client = getSupabaseClient() ?? (await ensureSupabaseClient()).client;
+      if (!client) {
+        throw new Error(getSupabaseConfigMessage() ?? 'Supabase is not configured.');
       }
 
-      const { data, error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await client.auth.signInWithPassword({
         email: email.trim(),
         password,
       });
@@ -372,26 +463,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         await loadUserProfile(data.user);
       }
 
-      const targetRoute = pendingPostAuthRoute ?? (currentRoute === '/login' ? '/dashboard' : null);
+      const targetRoute = pendingPostAuthRoute ?? '/dashboard';
       setAuthModalOpen(false);
       setPendingPostAuthRoute(null);
-      if (targetRoute) {
-        navigateToRoute(targetRoute);
-      }
+      navigateToRoute(targetRoute);
     },
-    [currentRoute, loadUserProfile, navigateToRoute, pendingPostAuthRoute]
+    [loadUserProfile, navigateToRoute, pendingPostAuthRoute]
   );
 
   const signUpWithEmail = useCallback(
     async ({ fullName, email, password }: SignUpInput): Promise<SignUpOutcome> => {
-      if (!supabase) {
-        throw new Error(supabaseConfigMessage ?? 'Supabase is not configured.');
+      const client = getSupabaseClient() ?? (await ensureSupabaseClient()).client;
+      if (!client) {
+        throw new Error(getSupabaseConfigMessage() ?? 'Supabase is not configured.');
       }
 
       const trimmedName = fullName.trim();
       const trimmedEmail = email.trim();
 
-      const { data, error } = await supabase.auth.signUp({
+      const { data, error } = await client.auth.signUp({
         email: trimmedEmail,
         password,
         options: {
@@ -406,7 +496,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         throw new Error(mapSupabaseAuthError(error));
       }
 
-      // Supabase returns an empty identities array when email confirmation is enabled and account already exists
       if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
         throw new Error(
           'An account with this email already exists. Try signing in or resetting your password.'
@@ -415,11 +504,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (data.session && data.user) {
         await loadUserProfile(data.user);
+        const targetRoute = pendingPostAuthRoute ?? '/dashboard';
         setAuthModalOpen(false);
-        if (pendingPostAuthRoute) {
-          navigateToRoute(pendingPostAuthRoute);
-          setPendingPostAuthRoute(null);
-        }
+        setPendingPostAuthRoute(null);
+        navigateToRoute(targetRoute);
         return {
           needsEmailVerification: false,
           message: 'Account created and signed in.',
@@ -435,10 +523,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const resendVerificationEmail = useCallback(async (email: string) => {
-    if (!supabase) {
-      throw new Error(supabaseConfigMessage ?? 'Supabase is not configured.');
+    const client = getSupabaseClient() ?? (await ensureSupabaseClient()).client;
+    if (!client) {
+      throw new Error(getSupabaseConfigMessage() ?? 'Supabase is not configured.');
     }
-    const { error } = await supabase.auth.resend({
+    const { error } = await client.auth.resend({
       type: 'signup',
       email: email.trim(),
       options: {
@@ -451,10 +540,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signInWithGoogle = useCallback(async () => {
-    if (!supabase) {
-      throw new Error(supabaseConfigMessage ?? 'Supabase is not configured.');
+    const client = getSupabaseClient() ?? (await ensureSupabaseClient()).client;
+    if (!client) {
+      throw new Error(getSupabaseConfigMessage() ?? 'Supabase is not configured.');
     }
-    const { error } = await supabase.auth.signInWithOAuth({
+
+    if (projectStatus?.googleProviderEnabled === false) {
+      throw new Error(
+        'Google OAuth is currently disabled in your Supabase project. Enable Google under Authentication -> Providers in Supabase Dashboard and add your redirect URL.'
+      );
+    }
+
+    const { error } = await client.auth.signInWithOAuth({
       provider: 'google',
       options: {
         redirectTo: `${window.location.origin}/auth/callback`,
@@ -467,13 +564,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (error) {
       throw new Error(mapSupabaseAuthError(error));
     }
-  }, []);
+  }, [projectStatus?.googleProviderEnabled]);
 
   const sendPasswordReset = useCallback(async (email: string) => {
-    if (!supabase) {
-      throw new Error(supabaseConfigMessage ?? 'Supabase is not configured.');
+    const client = getSupabaseClient() ?? (await ensureSupabaseClient()).client;
+    if (!client) {
+      throw new Error(getSupabaseConfigMessage() ?? 'Supabase is not configured.');
     }
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+    const { error } = await client.auth.resetPasswordForEmail(email.trim(), {
       redirectTo: `${window.location.origin}/reset-password`,
     });
     if (error) {
@@ -483,10 +581,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const updatePassword = useCallback(
     async (newPassword: string) => {
-      if (!supabase) {
-        throw new Error(supabaseConfigMessage ?? 'Supabase is not configured.');
+      const client = getSupabaseClient() ?? (await ensureSupabaseClient()).client;
+      if (!client) {
+        throw new Error(getSupabaseConfigMessage() ?? 'Supabase is not configured.');
       }
-      const { error } = await supabase.auth.updateUser({
+      const { error } = await client.auth.updateUser({
         password: newPassword,
       });
       if (error) {
@@ -503,7 +602,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const updateProfile = useCallback(
     async ({ fullName, avatarUrl, preferredLanguage }: ProfileUpdateInput) => {
-      if (!supabase || !user) {
+      const client = getSupabaseClient();
+      if (!client || !user) {
         throw new Error('You must be signed in to update your profile.');
       }
 
@@ -518,7 +618,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         throw new Error('Avatar URL must start with https:// or http://.');
       }
 
-      const { error: dbError } = await supabase.from('profiles').upsert(
+      const { error: dbError } = await client.from('profiles').upsert(
         {
           id: user.id,
           full_name: safeName,
@@ -533,7 +633,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         throw new Error(dbError.message || 'Could not update profile.');
       }
 
-      await supabase.auth.updateUser({
+      await client.auth.updateUser({
         data: {
           full_name: safeName,
           avatar_url: cleanAvatar,
@@ -561,8 +661,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [loadUserProfile, user]);
 
   const signOut = useCallback(async () => {
-    if (supabase) {
-      const { error } = await supabase.auth.signOut();
+    const client = getSupabaseClient();
+    if (client) {
+      const { error } = await client.auth.signOut();
       if (error) {
         throw new Error(mapSupabaseAuthError(error));
       }
@@ -571,10 +672,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
     setProfile(null);
     setIsPasswordRecovery(false);
-    if (currentRoute === '/dashboard' || currentRoute === '/reset-password') {
-      navigateToRoute('/', { replace: true });
-    }
-  }, [currentRoute, navigateToRoute]);
+    setAuthModalMode('signin');
+    setAuthModalOpen(true);
+    navigateToRoute('/login', { replace: true });
+  }, [navigateToRoute]);
 
   const clearOauthError = useCallback(() => setOauthError(null), []);
 
@@ -584,8 +685,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       session,
       profile,
       authLoading,
-      isConfigured: isSupabaseConfigured,
-      configMessage: supabaseConfigMessage,
+      isConfigured,
+      configMessage,
+      projectStatus,
+      refreshProjectStatus,
       isPasswordRecovery,
       oauthError,
       clearOauthError,
@@ -610,6 +713,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       session,
       profile,
       authLoading,
+      isConfigured,
+      configMessage,
+      projectStatus,
+      refreshProjectStatus,
       isPasswordRecovery,
       oauthError,
       clearOauthError,

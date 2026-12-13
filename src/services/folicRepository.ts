@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabase';
+import { getSupabaseClient } from '../lib/supabase';
 import type {
   DocumentHistoryEntry,
   DocumentHistoryEventType,
@@ -42,10 +42,72 @@ function normalizeLanguage(value: unknown): SupportedLanguage {
   return 'English';
 }
 
+export interface SupabaseProjectStatus {
+  configured: boolean;
+  reachable: boolean;
+  authHealthy: boolean;
+  googleProviderEnabled: boolean | null;
+  tablesReady: boolean;
+  missingTables: string[];
+  bucketReady: boolean | null;
+  detectedEnvNames: string[];
+}
+
+export async function fetchSupabaseProjectStatus(): Promise<SupabaseProjectStatus | null> {
+  try {
+    const res = await fetch('/api/supabase/status', { cache: 'no-store' });
+    if (!res.ok) return null;
+    return (await res.json()) as SupabaseProjectStatus;
+  } catch {
+    return null;
+  }
+}
+
+export function isSchemaMissingError(message: string): boolean {
+  return /PGRST205|42P01|Could not find the table|relation .* does not exist|Bucket not found/i.test(
+    message
+  );
+}
+
 export interface DashboardFetchResult {
   documents: WorkspaceDocument[];
   artifacts: SavedStudyArtifact[];
   history: DocumentHistoryEntry[];
+}
+
+function uploadViaSignedUrlWithProgress(
+  signedUrl: string,
+  file: File,
+  onProgress?: (percent: number) => void
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', signedUrl, true);
+    xhr.setRequestHeader('Content-Type', 'application/pdf');
+    xhr.setRequestHeader('x-upsert', 'false');
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0) {
+        const pct = Math.min(99, Math.max(5, Math.round((event.loaded / event.total) * 100)));
+        onProgress?.(pct);
+      }
+    };
+
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        onProgress?.(100);
+        resolve();
+      } else {
+        reject(new Error(`Storage upload failed (${xhr.status}).`));
+      }
+    };
+
+    xhr.onerror = () => {
+      reject(new Error('Network error while uploading PDF to private storage.'));
+    };
+
+    xhr.send(file);
+  });
 }
 
 export async function uploadPdfToPrivateStorage(
@@ -54,16 +116,35 @@ export async function uploadPdfToPrivateStorage(
   file: File,
   onProgress?: (percent: number) => void
 ): Promise<string> {
-  if (!supabase) {
+  const client = getSupabaseClient();
+  if (!client) {
     throw new Error('Supabase client is not configured.');
   }
 
-  onProgress?.(15);
+  const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+  if (!isPdf) {
+    throw new Error('Only PDF (.pdf) documents are supported.');
+  }
+  if (file.size > 20 * 1024 * 1024) {
+    throw new Error('PDF exceeds the 20 MB private storage limit.');
+  }
+
+  onProgress?.(5);
   const safeName = sanitizeFileName(file.name);
   const storagePath = `${userId}/${docId}/${safeName}`;
 
-  onProgress?.(45);
-  const { error } = await supabase.storage
+  const { data: signedData, error: signedError } = await client.storage
+    .from(FOLIC_STORAGE_BUCKET)
+    .createSignedUploadUrl(storagePath);
+
+  if (!signedError && signedData?.signedUrl) {
+    await uploadViaSignedUrlWithProgress(signedData.signedUrl, file, onProgress);
+    return storagePath;
+  }
+
+  // Fallback to standard SDK upload if signed upload URL is restricted
+  onProgress?.(35);
+  const { error } = await client.storage
     .from(FOLIC_STORAGE_BUCKET)
     .upload(storagePath, file, {
       contentType: 'application/pdf',
@@ -72,6 +153,11 @@ export async function uploadPdfToPrivateStorage(
     });
 
   if (error) {
+    if (/Bucket not found/i.test(error.message)) {
+      throw new Error(
+        'Private storage bucket "folic-documents" was not found. Please run supabase/schema.sql in your Supabase SQL Editor.'
+      );
+    }
     throw new Error(error.message || 'Failed to upload PDF to private storage.');
   }
 
@@ -80,10 +166,11 @@ export async function uploadPdfToPrivateStorage(
 }
 
 export async function downloadDocumentPdfBytes(storagePath: string): Promise<Uint8Array> {
-  if (!supabase) {
+  const client = getSupabaseClient();
+  if (!client) {
     throw new Error('Supabase client is not configured.');
   }
-  const { data, error } = await supabase.storage
+  const { data, error } = await client.storage
     .from(FOLIC_STORAGE_BUCKET)
     .download(storagePath);
 
@@ -107,11 +194,12 @@ export async function saveDocumentRecord(params: {
   language: SupportedLanguage;
   pages: ExtractedPdfPage[];
 }): Promise<void> {
-  if (!supabase) {
+  const client = getSupabaseClient();
+  if (!client) {
     throw new Error('Supabase client is not configured.');
   }
 
-  const { error } = await supabase.from('folic_documents').insert({
+  const { error } = await client.from('folic_documents').insert({
     id: params.id,
     user_id: params.userId,
     title: params.title,
@@ -146,9 +234,10 @@ export async function updateDocumentAnalysis(params: {
   analysisStatus: 'analyzing' | 'ready' | 'error';
   analysisError?: string | null;
 }): Promise<void> {
-  if (!supabase) return;
+  const client = getSupabaseClient();
+  if (!client) return;
 
-  const { error } = await supabase
+  const { error } = await client
     .from('folic_documents')
     .update({
       overview: params.overview ?? null,
@@ -169,8 +258,9 @@ export async function updateDocumentLanguage(
   documentId: string,
   language: SupportedLanguage
 ): Promise<void> {
-  if (!supabase) return;
-  await supabase
+  const client = getSupabaseClient();
+  if (!client) return;
+  await client
     .from('folic_documents')
     .update({ language })
     .eq('id', documentId)
@@ -182,8 +272,9 @@ export async function touchDocumentOpened(
   documentId: string,
   documentTitle: string
 ): Promise<void> {
-  if (!supabase) return;
-  await supabase
+  const client = getSupabaseClient();
+  if (!client) return;
+  await client
     .from('folic_documents')
     .update({ last_opened_at: new Date().toISOString() })
     .eq('id', documentId)
@@ -204,9 +295,10 @@ export async function saveChatMessage(params: {
   documentTitle: string;
   message: WorkspaceMessage;
 }): Promise<void> {
-  if (!supabase) return;
+  const client = getSupabaseClient();
+  if (!client) return;
 
-  const { error } = await supabase.from('folic_chat_messages').insert({
+  const { error } = await client.from('folic_chat_messages').insert({
     id: params.message.id,
     user_id: params.userId,
     document_id: params.documentId,
@@ -239,7 +331,8 @@ export async function saveStudyArtifact(params: {
   artifactType: StudyArtifactType;
   payload: unknown;
 }): Promise<SavedStudyArtifact | null> {
-  if (!supabase) return null;
+  const client = getSupabaseClient();
+  if (!client) return null;
 
   const labelMap: Record<StudyArtifactType, string> = {
     summarize: 'Structured Summary',
@@ -251,7 +344,7 @@ export async function saveStudyArtifact(params: {
 
   const title = `${params.documentTitle} — ${labelMap[params.artifactType]}`;
 
-  const { data, error } = await supabase
+  const { data, error } = await client
     .from('folic_study_artifacts')
     .upsert(
       {
@@ -304,8 +397,9 @@ export async function logDocumentHistory(params: {
   eventType: DocumentHistoryEventType;
   detail?: string | null;
 }): Promise<void> {
-  if (!supabase) return;
-  await supabase.from('folic_document_history').insert({
+  const client = getSupabaseClient();
+  if (!client) return;
+  await client.from('folic_document_history').insert({
     user_id: params.userId,
     document_id: params.documentId,
     document_title: params.documentTitle,
@@ -319,10 +413,11 @@ export async function deleteUserDocument(params: {
   documentId: string;
   storagePath?: string;
 }): Promise<void> {
-  if (!supabase) return;
+  const client = getSupabaseClient();
+  if (!client) return;
 
   if (params.storagePath) {
-    const { error: storageError } = await supabase.storage
+    const { error: storageError } = await client.storage
       .from(FOLIC_STORAGE_BUCKET)
       .remove([params.storagePath]);
     if (storageError) {
@@ -330,7 +425,7 @@ export async function deleteUserDocument(params: {
     }
   }
 
-  const { error } = await supabase
+  const { error } = await client
     .from('folic_documents')
     .delete()
     .eq('id', params.documentId)
@@ -342,8 +437,9 @@ export async function deleteUserDocument(params: {
 }
 
 export async function deleteStudyArtifact(userId: string, artifactId: string): Promise<void> {
-  if (!supabase) return;
-  const { error } = await supabase
+  const client = getSupabaseClient();
+  if (!client) return;
+  const { error } = await client
     .from('folic_study_artifacts')
     .delete()
     .eq('id', artifactId)
@@ -354,29 +450,30 @@ export async function deleteStudyArtifact(userId: string, artifactId: string): P
 }
 
 export async function fetchUserDashboardData(userId: string): Promise<DashboardFetchResult> {
-  if (!supabase) {
+  const client = getSupabaseClient();
+  if (!client) {
     return { documents: [], artifacts: [], history: [] };
   }
 
   const [docsRes, msgsRes, artifactsRes, historyRes] = await Promise.all([
-    supabase
+    client
       .from('folic_documents')
       .select(
         'id, title, file_name, storage_path, file_size_bytes, file_size_label, page_count, language, overview, suggested_questions, pages_content, analysis_status, analysis_error, last_opened_at, created_at'
       )
       .eq('user_id', userId)
       .order('last_opened_at', { ascending: false }),
-    supabase
+    client
       .from('folic_chat_messages')
       .select('id, document_id, role, content, citations, follow_up_questions, created_at')
       .eq('user_id', userId)
       .order('created_at', { ascending: true }),
-    supabase
+    client
       .from('folic_study_artifacts')
       .select('id, document_id, artifact_type, title, payload, updated_at')
       .eq('user_id', userId)
       .order('updated_at', { ascending: false }),
-    supabase
+    client
       .from('folic_document_history')
       .select('id, document_id, document_title, event_type, detail, created_at')
       .eq('user_id', userId)

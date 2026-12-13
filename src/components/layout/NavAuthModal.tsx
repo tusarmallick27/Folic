@@ -48,6 +48,7 @@ export function NavAuthModal() {
     navigateToRoute,
     isConfigured,
     configMessage,
+    projectStatus,
     oauthError,
     clearOauthError,
     signInWithEmail,
@@ -377,6 +378,13 @@ export function NavAuthModal() {
                       {googleSubmitting ? 'Connecting to Google...' : 'Continue with Google'}
                     </span>
                   </button>
+
+                  {isConfigured && projectStatus?.googleProviderEnabled === false && (
+                    <p className="mt-2 text-[11px] leading-relaxed text-[#985A40]">
+                      Google OAuth is currently disabled in your Supabase project. Enable the Google
+                      provider in Supabase Authentication settings to activate one-click Google sign-in.
+                    </p>
+                  )}
 
                   <div className="my-5 flex items-center gap-3" aria-hidden="true">
                     <div className="h-px flex-1 bg-[#242722]/12" />

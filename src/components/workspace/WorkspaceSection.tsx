@@ -18,6 +18,7 @@ import {
   deleteUserDocument,
   downloadDocumentPdfBytes,
   fetchUserDashboardData,
+  isSchemaMissingError,
   saveChatMessage,
   saveDocumentRecord,
   saveStudyArtifact,
@@ -57,6 +58,7 @@ export function WorkspaceSection({ isDedicatedDashboard = false }: WorkspaceSect
     authLoading,
     isConfigured,
     configMessage,
+    projectStatus,
     openAuthModal,
     signInWithGoogle,
     updateProfile,
@@ -191,8 +193,9 @@ export function WorkspaceSection({ isDedicatedDashboard = false }: WorkspaceSect
         newId,
         file,
         (pct) => {
-          const mapped = Math.round(35 + pct * 0.45);
+          const mapped = Math.round(35 + pct * 0.52);
           setUploadProgress(mapped);
+          setUploadStage(`Uploading to Private Storage (${pct}%)`);
         }
       );
 
@@ -670,7 +673,11 @@ export function WorkspaceSection({ isDedicatedDashboard = false }: WorkspaceSect
           >
             <div className="flex items-center gap-2">
               <AlertCircle className="h-4 w-4 shrink-0" />
-              <span>{dashboardError}</span>
+              <span>
+                {isSchemaMissingError(dashboardError)
+                  ? `${dashboardError} — Run supabase/schema.sql in your Supabase SQL Editor to provision all tables, RLS policies, and the private folic-documents bucket.`
+                  : dashboardError}
+              </span>
             </div>
             <button
               type="button"
@@ -681,6 +688,26 @@ export function WorkspaceSection({ isDedicatedDashboard = false }: WorkspaceSect
             </button>
           </div>
         )}
+
+        {user &&
+          isConfigured &&
+          projectStatus &&
+          projectStatus.reachable &&
+          !projectStatus.tablesReady &&
+          projectStatus.missingTables.length > 0 && (
+            <div
+              role="status"
+              className="mb-4 flex items-start gap-2.5 rounded-xl border border-[#985A40]/35 bg-[#FAF7F1] px-4 py-3 text-xs text-[#985A40]"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>
+                Missing Supabase tables ({projectStatus.missingTables.join(', ')}). Execute{' '}
+                <code className="font-mono font-semibold">supabase/schema.sql</code> in your
+                Supabase SQL Editor to activate persistent profiles, document history, and private{' '}
+                <code className="font-mono font-semibold">folic-documents</code> storage.
+              </span>
+            </div>
+          )}
 
         {/* Auth Loading Skeleton (prevents flicker before session restoration finishes) */}
         {authLoading ? (

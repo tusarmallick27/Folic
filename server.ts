@@ -13,26 +13,139 @@ const MODEL_NAME = 'gemini-4-hydrogen';
 const MAX_TEXT_CHARS = 180_000;
 const MAX_PDF_BASE64_CHARS = 16_000_000;
 
+interface ResolvedSupabaseConfig {
+  url: string;
+  anonKey: string;
+  urlSource: string | null;
+  keySource: string | null;
+  isConfigured: boolean;
+  hasServiceRoleKey: boolean;
+  hasDatabaseUrl: boolean;
+  detectedEnvNames: string[];
+}
+
+function isServiceRoleOrSecretKey(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  if (/^sb_secret_/i.test(trimmed)) return true;
+
+  // Decode JWT payload if it looks like a JWT to prevent ever exposing a service_role key
+  const parts = trimmed.split('.');
+  if (parts.length === 3) {
+    try {
+      const payloadJson = Buffer.from(parts[1], 'base64url').toString('utf8');
+      const payload = JSON.parse(payloadJson) as { role?: unknown };
+      if (payload.role === 'service_role') {
+        return true;
+      }
+    } catch {
+      // Ignore non-JWT / opaque keys such as sb_publishable_...
+    }
+  }
+  return false;
+}
+
+function isValidSupabaseHttpUrl(value: string): boolean {
+  if (!value || value.includes('YOUR_PROJECT_REF')) return false;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+function isValidPublicSupabaseKey(value: string): boolean {
+  if (!value || value.includes('YOUR_SUPABASE_ANON_KEY')) return false;
+  if (isServiceRoleOrSecretKey(value)) return false;
+  return value.length >= 20;
+}
+
+function resolveServerSupabaseConfig(): ResolvedSupabaseConfig {
+  const urlCandidates = [
+    'VITE_SUPABASE_URL',
+    'SUPABASE_URL',
+    'NEXT_PUBLIC_SUPABASE_URL',
+    'PUBLIC_SUPABASE_URL',
+    'REACT_APP_SUPABASE_URL',
+  ] as const;
+
+  const keyCandidates = [
+    'VITE_SUPABASE_ANON_KEY',
+    'VITE_SUPABASE_PUBLISHABLE_KEY',
+    'VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY',
+    'SUPABASE_ANON_KEY',
+    'SUPABASE_PUBLISHABLE_KEY',
+    'SUPABASE_PUBLISHABLE_DEFAULT_KEY',
+    'NEXT_PUBLIC_SUPABASE_ANON_KEY',
+    'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
+    'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY',
+    'PUBLIC_SUPABASE_ANON_KEY',
+    'PUBLIC_SUPABASE_PUBLISHABLE_KEY',
+  ] as const;
+
+  let url = '';
+  let urlSource: string | null = null;
+  for (const name of urlCandidates) {
+    const candidate = (process.env[name] || '').trim();
+    if (isValidSupabaseHttpUrl(candidate)) {
+      url = candidate.replace(/\/+$/, '');
+      urlSource = name;
+      break;
+    }
+  }
+
+  let anonKey = '';
+  let keySource: string | null = null;
+  for (const name of keyCandidates) {
+    const candidate = (process.env[name] || '').trim();
+    if (isValidPublicSupabaseKey(candidate)) {
+      anonKey = candidate;
+      keySource = name;
+      break;
+    }
+  }
+
+  const serviceRoleKey = (
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.SUPABASE_SECRET_KEY ||
+    ''
+  ).trim();
+  const databaseUrl = (
+    process.env.SUPABASE_DB_URL ||
+    process.env.DATABASE_URL ||
+    process.env.POSTGRES_URL ||
+    ''
+  ).trim();
+
+  const detectedEnvNames = Object.keys(process.env)
+    .filter((k) => /SUPA|DATABASE_URL|POSTGRES_URL/i.test(k) && Boolean((process.env[k] || '').trim()))
+    .sort();
+
+  return {
+    url,
+    anonKey,
+    urlSource,
+    keySource,
+    isConfigured: Boolean(url && anonKey),
+    hasServiceRoleKey: serviceRoleKey.length >= 20,
+    hasDatabaseUrl: databaseUrl.startsWith('postgres'),
+    detectedEnvNames,
+  };
+}
+
 async function verifySupabaseRequestAuth(
   req: express.Request,
   res: express.Response,
   next: express.NextFunction
 ) {
-  const supabaseUrl = (process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '').trim();
-  const supabaseAnonKey = (
-    process.env.VITE_SUPABASE_ANON_KEY ||
-    process.env.SUPABASE_ANON_KEY ||
-    ''
-  ).trim();
+  const cfg = resolveServerSupabaseConfig();
 
-  const isConfigured =
-    supabaseUrl.startsWith('http') &&
-    !supabaseUrl.includes('YOUR_PROJECT_REF') &&
-    supabaseAnonKey.length >= 20 &&
-    !supabaseAnonKey.includes('YOUR_SUPABASE_ANON_KEY');
-
-  if (!isConfigured) {
-    next();
+  if (!cfg.isConfigured) {
+    res.status(503).json({
+      error:
+        'Supabase authentication is not configured yet. Please add SUPABASE_URL and SUPABASE_ANON_KEY (or VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY) in Settings > Secrets.',
+    });
     return;
   }
 
@@ -48,7 +161,7 @@ async function verifySupabaseRequestAuth(
   }
 
   try {
-    const authClient = createClient(supabaseUrl, supabaseAnonKey, {
+    const authClient = createClient(cfg.url, cfg.anonKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const { data, error } = await authClient.auth.getUser(token);
@@ -191,7 +304,141 @@ async function createAppServer() {
   app.use(express.json({ limit: '25mb' }));
 
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true });
+    const cfg = resolveServerSupabaseConfig();
+    res.json({
+      ok: true,
+      supabaseConfigured: cfg.isConfigured,
+    });
+  });
+
+  // Public Supabase client bootstrap (only ever exposes public URL and anon/publishable key)
+  app.get('/api/supabase/config', (_req, res) => {
+    const cfg = resolveServerSupabaseConfig();
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      configured: cfg.isConfigured,
+      url: cfg.isConfigured ? cfg.url : null,
+      anonKey: cfg.isConfigured ? cfg.anonKey : null,
+      urlSource: cfg.urlSource,
+      keySource: cfg.keySource,
+      detectedEnvNames: cfg.detectedEnvNames,
+    });
+  });
+
+  // Live Supabase project readiness check (auth health, Google OAuth provider flag, tables, bucket)
+  app.get('/api/supabase/status', async (_req, res) => {
+    const cfg = resolveServerSupabaseConfig();
+    res.setHeader('Cache-Control', 'no-store');
+
+    if (!cfg.isConfigured) {
+      res.json({
+        configured: false,
+        reachable: false,
+        authHealthy: false,
+        googleProviderEnabled: null,
+        tablesReady: false,
+        missingTables: [
+          'profiles',
+          'folic_documents',
+          'folic_chat_messages',
+          'folic_study_artifacts',
+          'folic_document_history',
+        ],
+        bucketReady: null,
+        hasServiceRoleKey: cfg.hasServiceRoleKey,
+        hasDatabaseUrl: cfg.hasDatabaseUrl,
+        detectedEnvNames: cfg.detectedEnvNames,
+      });
+      return;
+    }
+
+    let reachable = false;
+    let authHealthy = false;
+    let googleProviderEnabled: boolean | null = null;
+
+    try {
+      const settingsRes = await fetch(`${cfg.url}/auth/v1/settings`, {
+        headers: { apikey: cfg.anonKey },
+      });
+      reachable = true;
+      if (settingsRes.ok) {
+        authHealthy = true;
+        const settingsJson = (await settingsRes.json()) as {
+          external?: Record<string, boolean>;
+        };
+        if (settingsJson.external && typeof settingsJson.external.google === 'boolean') {
+          googleProviderEnabled = settingsJson.external.google;
+        }
+      }
+    } catch {
+      reachable = false;
+    }
+
+    const requiredTables = [
+      'profiles',
+      'folic_documents',
+      'folic_chat_messages',
+      'folic_study_artifacts',
+      'folic_document_history',
+    ];
+    const missingTables: string[] = [];
+
+    if (reachable) {
+      await Promise.all(
+        requiredTables.map(async (tableName) => {
+          try {
+            const tableRes = await fetch(`${cfg.url}/rest/v1/${tableName}?select=id&limit=0`, {
+              headers: {
+                apikey: cfg.anonKey,
+                Authorization: `Bearer ${cfg.anonKey}`,
+              },
+            });
+            if (tableRes.status === 404) {
+              missingTables.push(tableName);
+            } else if (!tableRes.ok) {
+              const text = await tableRes.text();
+              if (/PGRST205|42P01|does not exist|Could not find the table/i.test(text)) {
+                missingTables.push(tableName);
+              }
+            }
+          } catch {
+            // Keep check resilient on transient network blips
+          }
+        })
+      );
+    }
+
+    let bucketReady: boolean | null = null;
+    const serviceRoleKey = (
+      process.env.SUPABASE_SERVICE_ROLE_KEY ||
+      process.env.SUPABASE_SECRET_KEY ||
+      ''
+    ).trim();
+    if (serviceRoleKey.length >= 20) {
+      try {
+        const adminClient = createClient(cfg.url, serviceRoleKey, {
+          auth: { persistSession: false, autoRefreshToken: false },
+        });
+        const { data: bucketData, error: bucketError } =
+          await adminClient.storage.getBucket('folic-documents');
+        bucketReady = Boolean(bucketData && !bucketError);
+      } catch {
+        bucketReady = null;
+      }
+    }
+
+    res.json({
+      configured: true,
+      reachable,
+      authHealthy,
+      googleProviderEnabled,
+      tablesReady: reachable && missingTables.length === 0,
+      missingTables,
+      bucketReady,
+      hasServiceRoleKey: cfg.hasServiceRoleKey,
+      hasDatabaseUrl: cfg.hasDatabaseUrl,
+      detectedEnvNames: cfg.detectedEnvNames,
+    });
   });
 
   app.use('/api/folic', verifySupabaseRequestAuth);
